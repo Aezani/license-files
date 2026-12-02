@@ -1,0 +1,301 @@
+{# ============================================================
+   🎨 MizPlex — القائمة الجانبية
+   ============================================================ #}
+
+<aside id="sidebar"
+       class="fixed top-0 right-0 h-full w-64 bg-plex-card border-l border-plex-border z-40 transition-transform duration-300 translate-x-0 overflow-y-auto flex flex-col">
+
+    <!-- الشعار -->
+    <div class="p-5 border-b border-plex-border flex-shrink-0">
+        <a href="{{ url_for('web.dashboard_page') }}" class="flex items-center gap-3 group">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}"
+                 alt="MizPlex"
+                 class="w-10 h-10 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+            <div>
+                <h1 class="text-2xl font-black text-plex-yellow leading-tight">MizPlex</h1>
+                <p class="text-xs text-plex-muted">v{{ APP_VERSION }}</p>
+            </div>
+        </a>
+    </div>
+
+    <!-- المحتوى القابل للتمرير -->
+    <div class="flex-1 overflow-y-auto">
+
+        <!-- الروابط السريعة -->
+        <nav class="p-4 space-y-1">
+
+            <a href="{{ url_for('web.dashboard_page') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
+                      {% if active_page == 'dashboard' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="home" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">الرئيسية</span>
+            </a>
+
+            <a href="{{ url_for('web.library_add_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
+                      {% if active_page == 'library_add' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="plus-circle" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">إضافة مكتبة</span>
+            </a>
+
+            <button type="button"
+                    onclick="triggerFullScan(event)"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-plex-hover transition-all duration-200 text-plex-text text-right">
+                <i data-lucide="refresh-cw" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">مسح كل المكتبات</span>
+            </button>
+
+            <button type="button"
+                    onclick="updateAllMetadata()"
+                    class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-plex-hover transition-all duration-200 text-plex-text text-right">
+                <i data-lucide="database" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">تحديث كل الميتا</span>
+            </button>
+
+            <!-- الأجهزة والنشاط -->
+            <a href="{{ url_for('web.devices_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
+                      {% if active_page == 'devices' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="activity" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">الأجهزة والنشاط</span>
+            </a>
+
+            <!-- 🆕 الأجهزة المسجلة -->
+            <a href="{{ url_for('web.registered_devices_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
+                      {% if active_page == 'registered_devices' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="list" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">الأجهزة المسجلة</span>
+            </a>
+
+            <!-- 📬 صندوق البريد -->
+            <a href="{{ url_for('web.feedback_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 relative
+                      {% if active_page == 'feedback' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="mail" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">صندوق البريد</span>
+                <span id="feedback-sidebar-badge"
+                      class="notif-badge hidden"
+                      style="display: none; top: 8px; right: 8px;">
+                    0
+                </span>
+            </a>
+
+            <!-- 🆕 🚩 البلاغات -->
+            <a href="{{ url_for('web.reports_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 relative
+                      {% if active_page == 'reports' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="flag" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">البلاغات</span>
+                <span id="reports-sidebar-badge"
+                      class="notif-badge hidden"
+                      style="display: none; top: 8px; right: 8px;">
+                    0
+                </span>
+            </a>
+
+            <a href="{{ url_for('web.settings_page') }}"
+               class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200
+                      {% if active_page == 'settings' %}
+                          bg-plex-yellow text-black font-bold shadow-lg shadow-plex-yellow/20
+                      {% else %}
+                          hover:bg-plex-hover text-plex-text
+                      {% endif %}">
+                <i data-lucide="settings" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm">الإعدادات</span>
+            </a>
+
+        </nav>
+
+        <!-- فاصل -->
+        <div class="mx-4 my-3 border-t border-plex-border"></div>
+
+        <!-- قسم المكتبات -->
+        <div class="px-4 pb-4">
+
+            <div class="flex items-center justify-between px-2 mb-3">
+                <h2 class="text-xs uppercase tracking-wider text-plex-muted font-bold">
+                    المكتبات
+                </h2>
+                <span class="text-xs text-plex-muted bg-plex-hover px-2 py-0.5 rounded-full">
+                    {{ libraries|length if libraries else 0 }}
+                </span>
+            </div>
+
+            {% if libraries and libraries|length > 0 %}
+
+            <ul class="space-y-1" id="libraries-list">
+                {% for lib in libraries %}
+                <li class="library-item group relative" data-library-id="{{ lib.id }}">
+
+                    <a href="{{ url_for('web.library_page', library_id=lib.id) }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200
+                              {% if active_library_id == lib.id %}
+                                  bg-plex-hover text-plex-yellow border border-plex-yellow/20
+                              {% else %}
+                                  hover:bg-plex-hover
+                              {% endif %}">
+
+                        <div class="flex-shrink-0">
+                            {% if lib.type == 'movie' %}
+                            <i data-lucide="film" class="w-4 h-4"></i>
+                            {% else %}
+                            <i data-lucide="tv" class="w-4 h-4"></i>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-medium truncate" title="{{ lib.name }}">
+                                {{ lib.name }}
+                            </div>
+                            <div class="text-xs text-plex-muted truncate">
+                                {% if lib.type == 'movie' %}
+                                    {{ lib.stats.movies if lib.stats else 0 }} فيلم
+                                {% else %}
+                                    {{ lib.stats.series if lib.stats else 0 }} مسلسل
+                                    {% if lib.stats and lib.stats.episodes %}
+                                    • {{ lib.stats.episodes }} حلقة
+                                    {% endif %}
+                                {% endif %}
+
+                                {% if lib.stats and lib.stats.metadata_pending and lib.stats.metadata_pending > 0 %}
+                                <span class="text-yellow-400 mr-1">
+                                    • ⏳ {{ lib.stats.metadata_pending }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                onclick="event.preventDefault(); event.stopPropagation(); toggleLibraryMenu(this, {{ lib.id }});"
+                                class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-plex-border transition-all duration-200 flex-shrink-0"
+                                title="خيارات">
+                            <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                        </button>
+
+                    </a>
+
+                    <!-- القائمة المنسدلة -->
+                    <div id="library-menu-{{ lib.id }}"
+                         class="hidden absolute left-2 top-full mt-1 w-56 bg-plex-card border border-plex-border rounded-lg shadow-2xl z-50 overflow-hidden">
+
+                        <a href="{{ url_for('web.library_edit_page', library_id=lib.id) }}"
+                           class="w-full text-right px-4 py-2.5 text-sm hover:bg-plex-hover flex items-center gap-3 transition">
+                            <i data-lucide="pencil" class="w-4 h-4 text-plex-yellow"></i>
+                            <span>تعديل</span>
+                        </a>
+
+                        <button type="button"
+                                onclick="quickScanLibrary({{ lib.id }})"
+                                class="w-full text-right px-4 py-2.5 text-sm hover:bg-plex-hover flex items-center gap-3 transition">
+                            <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i>
+                            <span>مسح سريع</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="updateMetadataLibrary({{ lib.id }}, '{{ lib.name|e }}')"
+                                class="w-full text-right px-4 py-2.5 text-sm hover:bg-plex-hover flex items-center gap-3 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-green-400"></i>
+                            <span>تحديث الميتا</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="refreshLibrary({{ lib.id }})"
+                                class="w-full text-right px-4 py-2.5 text-sm hover:bg-plex-hover flex items-center gap-3 transition">
+                            <i data-lucide="database" class="w-4 h-4 text-blue-400"></i>
+                            <span>تحديث شامل</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="pruneLibrary({{ lib.id }})"
+                                class="w-full text-right px-4 py-2.5 text-sm hover:bg-plex-hover flex items-center gap-3 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4 text-orange-400"></i>
+                            <span>تنظيف المهملات</span>
+                        </button>
+
+                        <div class="border-t border-plex-border"></div>
+
+                        <button type="button"
+                                onclick="deleteLibrary({{ lib.id }}, '{{ lib.name|e }}')"
+                                class="w-full text-right px-4 py-2.5 text-sm hover:bg-red-900/30 text-red-400 flex items-center gap-3 transition">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                            <span>حذف المكتبة</span>
+                        </button>
+
+                    </div>
+
+                </li>
+                {% endfor %}
+            </ul>
+
+            {% else %}
+
+            <div class="px-3 py-6 text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-plex-hover flex items-center justify-center">
+                    <i data-lucide="folder-open" class="w-7 h-7 text-plex-muted"></i>
+                </div>
+                <p class="text-sm text-plex-muted mb-3">لا توجد مكتبات بعد</p>
+                <a href="{{ url_for('web.library_add_page') }}"
+                   class="text-xs bg-plex-yellow text-black px-4 py-2 rounded-lg font-bold hover:bg-plex-yellow-hover transition inline-flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    إضافة الأولى
+                </a>
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- أسفل القائمة (المستخدم) -->
+    <div class="p-4 border-t border-plex-border flex-shrink-0">
+
+        <div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-plex-hover transition">
+
+            <div class="w-9 h-9 rounded-full bg-plex-yellow flex items-center justify-center flex-shrink-0">
+                <span class="text-black font-black text-sm">
+                    {{ (session.get('username', 'M'))[0]|upper }}
+                </span>
+            </div>
+
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium truncate">{{ session.get('username', 'مستخدم') }}</div>
+                <div class="text-xs text-plex-muted">مسؤول</div>
+            </div>
+
+            <a href="{{ url_for('web.logout_page') }}"
+               class="p-2 rounded-lg hover:bg-red-900/30 text-plex-muted hover:text-red-400 transition"
+               title="تسجيل الخروج">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+            </a>
+
+        </div>
+
+    </div>
+
+</aside>

@@ -1,0 +1,88 @@
+{# ============================================================
+   ⚙️ مؤشر المهام في الخلفية
+   ============================================================
+   يظهر في الـ Header (يمين) ويُحدَّث كل ثانيتين.
+   ============================================================ #}
+
+<div id="tasks-indicator-container" class="relative">
+
+    <!-- زر المؤشر (يظهر فقط عند وجود مهام نشطة) -->
+    <button id="tasks-indicator"
+            type="button"
+            onclick="toggleTasksMenu(event)"
+            class="hidden p-2 rounded-lg hover:bg-plex-hover transition relative group"
+            title="المهام في الخلفية">
+
+        <i data-lucide="refresh-cw" id="tasks-icon" class="w-5 h-5 text-plex-yellow"></i>
+
+        <!-- عدّاد المهام -->
+        <span id="tasks-badge"
+              class="absolute -top-1 -right-1 bg-plex-yellow text-black text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+            0
+        </span>
+
+    </button>
+
+    <!-- القائمة المنسدلة -->
+    <div id="tasks-menu"
+         class="hidden absolute left-0 top-full mt-2 w-80 bg-plex-card border border-plex-border rounded-xl shadow-2xl z-50 overflow-hidden"
+         onclick="event.stopPropagation()">
+
+        <!-- رأس القائمة -->
+        <div class="p-4 border-b border-plex-border bg-plex-bg/40">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-plex-yellow"></i>
+                    <h3 class="font-bold text-sm">المهام في الخلفية</h3>
+                </div>
+                <button onclick="closeTasksMenu()"
+                        class="p-1 rounded hover:bg-plex-hover text-plex-muted">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p id="tasks-header-info" class="text-xs text-plex-muted mt-1">جاري التحميل...</p>
+        </div>
+
+        <!-- محتوى القائمة -->
+        <div class="max-h-96 overflow-y-auto p-3 space-y-4">
+
+            <!-- المهام الجارية -->
+            <div id="tasks-running-section">
+                <h4 class="text-xs uppercase tracking-wider text-blue-400 font-bold mb-2 flex items-center gap-1">
+                    <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
+                    جاري التنفيذ
+                </h4>
+                <div id="tasks-running-list" class="space-y-2"></div>
+            </div>
+
+            <!-- المهام في الانتظار -->
+            <div id="tasks-pending-section">
+                <h4 class="text-xs uppercase tracking-wider text-yellow-400 font-bold mb-2 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3 h-3"></i>
+                    في الانتظار
+                </h4>
+                <div id="tasks-pending-list" class="space-y-2"></div>
+            </div>
+
+            <!-- الحالة الفارغة -->
+            <div id="tasks-empty" class="hidden py-8 text-center">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-plex-hover flex items-center justify-center">
+                    <i data-lucide="check-circle" class="w-8 h-8 text-green-400"></i>
+                </div>
+                <p class="text-sm text-plex-muted">لا توجد مهام حالياً</p>
+            </div>
+
+        </div>
+
+        <!-- تذييل -->
+        <div class="p-3 border-t border-plex-border bg-plex-bg/40">
+            <a href="{{ url_for('web.dashboard_page') }}"
+               class="text-xs text-plex-muted hover:text-plex-yellow transition flex items-center justify-center gap-1">
+                <i data-lucide="home" class="w-3 h-3"></i>
+                العودة للرئيسية
+            </a>
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,1653 @@
+{% extends "base.html" %}
+
+{% block title %}الآن{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* ============================================================
+       🔴 لوحة "الآن" — تحديث لحظي
+       ============================================================ */
+
+    .live-pulse {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        position: relative;
+    }
+
+    .live-pulse.active {
+        background: #ef4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+        animation: pulse-red 1.5s infinite;
+    }
+
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .status-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .status-watching { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .status-paused { background: #f59e0b; }
+    .status-idle { background: #6b7280; }
+    .status-downloading {
+        background: #3b82f6;
+        box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+        animation: pulse-blue 1.5s infinite;
+    }
+    @keyframes pulse-blue {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .live-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .live-table th {
+        padding: 8px 10px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #808080;
+        text-transform: uppercase;
+        text-align: right;
+        border-bottom: 1px solid #2a2a2a;
+        background: rgba(0,0,0,0.2);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+
+    .live-table td {
+        padding: 10px 10px;
+        font-size: 13px;
+        border-bottom: 1px solid #1f1f1f;
+        color: #e5e5e5;
+        vertical-align: middle;
+    }
+
+    .live-table tr:hover td { background: rgba(229, 160, 13, 0.04); }
+    .live-table tr.watching td { background: rgba(16, 185, 129, 0.05); }
+
+    .mini-progress {
+        width: 100%;
+        height: 4px;
+        background: #2a2a2a;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 3px;
+    }
+
+    .mini-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        border-radius: 2px;
+        transition: width 0.3s ease;
+    }
+
+    .mini-progress-fill.paused {
+        background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .btn-flat {
+        background: transparent;
+        border: 1px solid #2a2a2a;
+        color: #a0a0a0;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .btn-flat:hover {
+        border-color: rgba(229, 160, 13, 0.5);
+        color: #e5a00d;
+    }
+
+    .mini-stat {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        background: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        border-radius: 8px;
+        white-space: nowrap;
+    }
+
+    .mini-stat-value {
+        font-size: 18px;
+        font-weight: 900;
+        color: #e5a00d;
+        line-height: 1;
+    }
+
+    .mini-stat-label {
+        font-size: 10px;
+        color: #808080;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .badge-watching { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .badge-paused { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .badge-idle { background: rgba(107, 114, 128, 0.15); color: #9ca3af; }
+    .badge-downloading { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+    .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #10b981;
+    }
+
+    .live-indicator.active {
+        background: rgba(239, 68, 68, 0.1);
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #ef4444;
+    }
+
+    .last-update {
+        font-size: 10px;
+        color: #6b7280;
+        font-family: monospace;
+        transition: color 0.3s;
+    }
+
+    .last-update.flash { color: #e5a00d; }
+
+    .empty-live {
+        padding: 60px 20px;
+        text-align: center;
+    }
+
+    .empty-live-icon {
+        font-size: 64px;
+        opacity: 0.4;
+        margin-bottom: 12px;
+    }
+
+    /* 🆕 جدول التنزيلات الجارية */
+    .active-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .active-table th {
+        padding: 10px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #808080;
+        text-transform: uppercase;
+        text-align: right;
+        border-bottom: 1px solid #2a2a2a;
+        background: rgba(0,0,0,0.2);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+
+    .active-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+        border-bottom: 1px solid #1f1f1f;
+        color: #e5e5e5;
+        vertical-align: middle;
+    }
+
+    .active-table tr:hover td {
+        background: rgba(59, 130, 246, 0.05);
+    }
+
+    .active-table .device-name {
+        font-weight: bold;
+        font-size: 12px;
+        color: #e5e5e5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 140px;
+    }
+
+    .device-details-link { color: inherit; text-decoration: none; cursor: pointer; }
+    .device-details-link:hover { color: #e5a00d; }
+    .device-details-modal {
+        position: fixed; inset: 0; z-index: 1000; padding: 20px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(0, 0, 0, .75); backdrop-filter: blur(4px);
+    }
+    .device-details-modal.hidden { display: none; }
+    .device-details-box {
+        width: 100%; max-width: 900px; max-height: 90vh; overflow-y: auto;
+        color: #e5e5e5; background: #141414; border: 1px solid #2a2a2a;
+        border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    }
+    .device-details-header {
+        position: sticky; top: 0; z-index: 1; padding: 16px 20px;
+        display: flex; align-items: center; justify-content: space-between;
+        background: #141414; border-bottom: 1px solid #2a2a2a;
+    }
+    .device-details-header h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+    .device-details-close {
+        width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+        color: #a0a0a0; background: transparent; border: 1px solid #2a2a2a;
+        border-radius: 8px; cursor: pointer;
+    }
+    .device-details-close:hover { color: #ef4444; border-color: #ef4444; }
+    .device-details-body { padding: 20px; }
+    .device-info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .device-info-item { padding: 10px 12px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; }
+    .device-info-label { margin-bottom: 4px; color: #808080; font-size: 10px; }
+    .device-info-value { color: #e5e5e5; font-size: 13px; font-weight: 600; word-break: break-all; }
+    .device-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
+
+    .active-table .device-model {
+        font-size: 10px;
+        color: #808080;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 140px;
+    }
+
+    .active-table .media-title {
+        font-weight: bold;
+        font-size: 12px;
+        color: #e5e5e5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+    }
+
+    .active-table .episode-label {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #e5a00d;
+        font-weight: bold;
+    }
+
+    .active-table .speed-value {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        color: #3b82f6;
+        font-weight: bold;
+    }
+
+    .active-table .eta-value {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #a0a0a0;
+    }
+
+    .download-progress-bar {
+        width: 100%;
+        height: 6px;
+        background: #2a2a2a;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 3px;
+    }
+
+    .download-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+        border-radius: 3px;
+        transition: width 0.5s ease;
+    }
+
+    /* 🆕 جدول الأرشيف */
+    .archive-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .archive-table th {
+        padding: 10px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #808080;
+        text-transform: uppercase;
+        text-align: right;
+        border-bottom: 1px solid #2a2a2a;
+        background: rgba(0,0,0,0.2);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+
+    .archive-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+        border-bottom: 1px solid #1f1f1f;
+        color: #e5e5e5;
+        vertical-align: middle;
+    }
+
+    .archive-table tr:hover td {
+        background: rgba(229, 160, 13, 0.04);
+    }
+
+    .archive-table .cell-date {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #a0a0a0;
+    }
+
+    .archive-table .cell-time {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #808080;
+    }
+
+    .archive-table .cell-device-name {
+        font-weight: bold;
+        font-size: 12px;
+        color: #e5e5e5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 140px;
+    }
+
+    .archive-table .cell-device-model {
+        font-size: 10px;
+        color: #808080;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 140px;
+    }
+
+    .archive-table .cell-media-title {
+        font-weight: bold;
+        font-size: 12px;
+        color: #e5e5e5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+    }
+
+    .archive-table .cell-media-subtitle {
+        font-size: 10px;
+        color: #808080;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+    }
+
+    .archive-table .cell-episode {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #e5a00d;
+        font-weight: bold;
+    }
+
+    .archive-table .cell-size {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        color: #a0a0a0;
+        white-space: nowrap;
+    }
+
+    .stat-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid #2a2a2a;
+        border-radius: 8px;
+        font-size: 11px;
+    }
+
+    .stat-chip-label { color: #808080; }
+
+    .stat-chip-value {
+        color: #e5a00d;
+        font-weight: 900;
+        font-family: 'Courier New', monospace;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(0.6) sepia(1) saturate(5) hue-rotate(5deg);
+        cursor: pointer;
+        opacity: 0.7;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+        .live-table th, .live-table td,
+        .active-table th, .active-table td,
+        .archive-table th, .archive-table td {
+            padding: 8px 6px;
+            font-size: 11px;
+        }
+        .hide-mobile { display: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="p-4 lg:p-6 max-w-[1600px] mx-auto">
+
+    <!-- ============================================================ -->
+    <!-- رأس الصفحة                                                   -->
+    <!-- ============================================================ -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
+
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-plex-yellow/10 flex items-center justify-center border border-plex-yellow/20">
+                <i data-lucide="activity" class="w-5 h-5 text-plex-yellow"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black flex items-center gap-2">
+                    الآن
+                    <span id="live-indicator" class="live-indicator">
+                        <span class="live-pulse"></span>
+                        <span id="live-indicator-text">جاري الاتصال...</span>
+                    </span>
+                </h1>
+                <p class="text-xs text-plex-muted flex items-center gap-2 mt-0.5">
+                    <span>المشاهدون في الوقت الفعلي</span>
+                    <span class="text-plex-border">•</span>
+                    <span class="last-update" id="last-update">—</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+            <select id="window-select"
+                    class="bg-plex-hover border border-plex-border rounded-lg px-3 py-2 text-xs text-plex-text">
+                <option value="30">آخر 30 ثانية</option>
+                <option value="60" selected>آخر دقيقة</option>
+                <option value="120">آخر دقيقتين</option>
+                <option value="300">آخر 5 دقائق</option>
+            </select>
+
+            <button type="button" onclick="refreshLive()" class="btn-flat">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>تحديث</span>
+            </button>
+
+            <label class="btn-flat cursor-pointer">
+                <input type="checkbox" id="auto-refresh" checked class="accent-plex-yellow w-3 h-3">
+                <span>تلقائي (5s)</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- الإحصائيات                                                   -->
+    <!-- ============================================================ -->
+    <div class="flex flex-wrap items-center gap-3 mb-5">
+
+        <div id="server-status" class="mini-stat">
+            <span class="status-dot status-watching"></span>
+            <div>
+                <div class="mini-stat-label">السيرفر</div>
+                <div class="text-xs font-bold text-green-400">يعمل</div>
+            </div>
+        </div>
+
+        <div class="mini-stat">
+            <i data-lucide="play-circle" class="w-4 h-4 text-green-400"></i>
+            <div>
+                <div class="mini-stat-label">يشاهدون</div>
+                <div class="mini-stat-value" id="count-watching">0</div>
+            </div>
+        </div>
+
+        <div class="mini-stat">
+            <i data-lucide="pause-circle" class="w-4 h-4 text-yellow-400"></i>
+            <div>
+                <div class="mini-stat-label">متوقفون</div>
+                <div class="mini-stat-value" id="count-paused">0</div>
+            </div>
+        </div>
+
+        <div class="mini-stat">
+            <i data-lucide="download-cloud" class="w-4 h-4 text-blue-400"></i>
+            <div>
+                <div class="mini-stat-label">يحمّلون</div>
+                <div class="mini-stat-value" id="count-downloading" style="color: #3b82f6;">0</div>
+            </div>
+        </div>
+
+        <div class="mini-stat">
+            <i data-lucide="users" class="w-4 h-4 text-plex-yellow"></i>
+            <div>
+                <div class="mini-stat-label">الإجمالي</div>
+                <div class="mini-stat-value" id="count-total">0</div>
+            </div>
+        </div>
+
+        <div class="mini-stat ml-auto">
+            <i data-lucide="clock" class="w-4 h-4 text-plex-muted"></i>
+            <div>
+                <div class="mini-stat-label">توقيت السيرفر</div>
+                <div class="text-xs font-bold text-plex-text font-mono" id="server-time">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- المشاهدون النشطون                                            -->
+    <!-- ============================================================ -->
+    <div class="bg-plex-card border border-plex-border rounded-xl overflow-hidden">
+
+        <div class="px-4 py-3 border-b border-plex-border bg-plex-bg/40 flex items-center justify-between">
+            <h2 class="text-sm font-bold flex items-center gap-2">
+                <i data-lucide="monitor-play" class="w-4 h-4 text-plex-yellow"></i>
+                <span>المشاهدون النشطون</span>
+                <span class="text-xs text-plex-muted font-normal" id="viewers-count-text">—</span>
+            </h2>
+
+            <button type="button" onclick="clearInactive()" class="btn-flat">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span class="hide-mobile">حذف غير النشط</span>
+            </button>
+        </div>
+
+        <div id="loading-state" class="py-16 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-sm text-plex-muted">جاري التحميل...</p>
+        </div>
+
+        <div id="empty-state" class="empty-live hidden">
+            <div class="empty-live-icon">📺</div>
+            <h3 class="text-lg font-bold mb-1">لا يوجد أحد يشاهد الآن</h3>
+            <p class="text-sm text-plex-muted">سيظهر المشاهدون هنا عند بدء التشغيل</p>
+        </div>
+
+        <div id="viewers-table-wrapper" class="hidden overflow-x-auto">
+            <table class="live-table">
+                <thead>
+                    <tr>
+                        <th style="width: 100px;">الحالة</th>
+                        <th>الجهاز</th>
+                        <th class="hide-mobile" style="width: 130px;">الموديل</th>
+                        <th>يشاهد</th>
+                        <th style="width: 180px;">التقدم</th>
+                        <th style="width: 100px;">آخر نبضة</th>
+                        <th style="width: 60px;">IP</th>
+                        <th style="width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="viewers-tbody"></tbody>
+            </table>
+        </div>
+
+        <div id="table-footer" class="hidden px-4 py-2 border-t border-plex-border bg-plex-bg/40 flex items-center justify-between text-xs text-plex-muted">
+            <span id="footer-info">—</span>
+            <span class="font-mono" id="footer-time">—</span>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- التنزيلات الجارية الآن — جدول                                -->
+    <!-- ============================================================ -->
+    <div class="bg-plex-card border border-plex-border rounded-xl overflow-hidden mt-5">
+
+        <div class="px-4 py-3 border-b border-plex-border bg-plex-bg/40 flex items-center justify-between">
+            <h2 class="text-sm font-bold flex items-center gap-2">
+                <i data-lucide="download-cloud" class="w-4 h-4 text-blue-400"></i>
+                <span>التنزيلات الجارية الآن</span>
+                <span id="active-downloads-count" class="text-xs text-plex-muted font-normal">(0)</span>
+            </h2>
+            <span class="text-xs text-plex-muted last-update" id="downloads-last-update">—</span>
+        </div>
+
+        <div id="active-downloads-loading" class="py-8 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-sm text-plex-muted">جاري التحميل...</p>
+        </div>
+
+        <div id="active-downloads-empty" class="hidden py-12 text-center">
+            <div class="text-5xl opacity-40 mb-3">📥</div>
+            <h3 class="text-sm font-bold mb-1">لا توجد تنزيلات جارية</h3>
+            <p class="text-xs text-plex-muted">ستظهر هنا التنزيلات النشطة (خلال آخر 10 دقائق)</p>
+        </div>
+
+        <div id="active-downloads-table-wrapper" class="hidden overflow-x-auto">
+            <table class="active-table">
+                <thead>
+                    <tr>
+                        <th style="width: 140px;">الجهاز</th>
+                        <th>الفيلم / المسلسل</th>
+                        <th style="width: 150px;">الموديل / إصدار التطبيق</th>
+                        <th style="width: 90px;">الحلقة</th>
+                        <th style="width: 80px;">السرعة</th>
+                        <th style="width: 70px;">ETA</th>
+                        <th style="width: 200px;">التقدم</th>
+                        <th style="width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="active-downloads-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- أرشيف التنزيلات — نطاق تاريخ                                 -->
+    <!-- ============================================================ -->
+    <div class="bg-plex-card border border-plex-border rounded-xl overflow-hidden mt-5">
+
+        <div class="px-4 py-3 border-b border-plex-border bg-plex-bg/40">
+            <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+                <h2 class="text-sm font-bold flex items-center gap-2">
+                    <i data-lucide="archive" class="w-4 h-4 text-purple-400"></i>
+                    <span>أرشيف التنزيلات</span>
+                    <span id="archive-count-label" class="text-xs text-plex-muted font-normal">—</span>
+                </h2>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="archiveQuickRange('today')"
+                            class="archive-quick-btn px-3 py-1.5 rounded-md text-xs bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition">
+                        اليوم
+                    </button>
+                    <button type="button" onclick="archiveQuickRange('week')"
+                            class="archive-quick-btn px-3 py-1.5 rounded-md text-xs bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition">
+                        7 أيام
+                    </button>
+                    <button type="button" onclick="archiveQuickRange('month')"
+                            class="archive-quick-btn px-3 py-1.5 rounded-md text-xs bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition">
+                        30 يوم
+                    </button>
+                    <button type="button" onclick="archiveQuickRange('quarter')"
+                            class="archive-quick-btn px-3 py-1.5 rounded-md text-xs bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition">
+                        90 يوم
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-2 bg-plex-bg rounded-lg px-3 py-2 border border-plex-border">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-plex-muted"></i>
+                    <label class="text-xs text-plex-muted">من:</label>
+                    <input type="date" id="archive-from-date"
+                           class="bg-transparent border-none text-xs text-plex-text font-mono focus:outline-none cursor-pointer"
+                           style="color-scheme: dark;">
+                </div>
+
+                <div class="flex items-center gap-2 bg-plex-bg rounded-lg px-3 py-2 border border-plex-border">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-plex-muted"></i>
+                    <label class="text-xs text-plex-muted">إلى:</label>
+                    <input type="date" id="archive-to-date"
+                           class="bg-transparent border-none text-xs text-plex-text font-mono focus:outline-none cursor-pointer"
+                           style="color-scheme: dark;">
+                </div>
+
+                <button type="button" onclick="loadArchiveRange()"
+                        class="bg-plex-yellow text-black font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 hover:bg-plex-yellow-hover transition">
+                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    عرض
+                </button>
+
+                <button type="button" onclick="clearArchiveRange()"
+                        class="bg-plex-hover border border-plex-border hover:border-red-500/50 hover:text-red-400 px-3 py-2 rounded-lg text-xs transition flex items-center gap-1.5">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    مسح
+                </button>
+            </div>
+
+            <div id="archive-stats-bar"
+                 class="hidden mt-3 pt-3 border-t border-plex-border flex items-center gap-4 flex-wrap text-xs">
+            </div>
+        </div>
+
+        <div id="archive-loading" class="py-8 text-center hidden">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-sm text-plex-muted">جاري التحميل...</p>
+        </div>
+
+        <div id="archive-empty" class="py-12 text-center">
+            <div class="text-5xl opacity-40 mb-3">📭</div>
+            <h3 class="text-sm font-bold mb-1">لا توجد تنزيلات مؤرشفة</h3>
+            <p class="text-xs text-plex-muted">اختر نطاقاً زمنياً واضغط "عرض"</p>
+        </div>
+
+        <div id="archive-table-wrapper" class="hidden overflow-x-auto">
+            <table class="archive-table">
+                <thead>
+                    <tr>
+                        <th style="width: 100px;">التاريخ</th>
+                        <th style="width: 60px;">الوقت</th>
+                        <th style="width: 140px;">الجهاز</th>
+                        <th>الفيلم / المسلسل</th>
+                        <th style="width: 90px;">الموسم/الحلقة</th>
+                        <th style="width: 90px;">الحجم</th>
+                        <th style="width: 70px;">الحالة</th>
+                    </tr>
+                </thead>
+                <tbody id="archive-tbody"></tbody>
+            </table>
+        </div>
+
+        <div id="archive-delete-bar"
+             class="hidden px-4 py-3 border-t border-plex-border bg-red-900/10 flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2 text-xs text-red-300">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                <span>حذف الأرشيف في النطاق المحدد</span>
+            </div>
+            <button type="button" onclick="deleteArchiveRange()"
+                    class="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                حذف الأرشيف
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ملاحظة صغيرة                                                 -->
+    <!-- ============================================================ -->
+    <div class="mt-4 flex items-start gap-2 text-xs text-plex-muted bg-plex-card/50 border border-plex-border rounded-lg p-3">
+        <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-plex-yellow"></i>
+        <div>
+            <div class="font-bold mb-1 text-plex-text">كيف تعمل هذه الصفحة؟</div>
+            <ul class="space-y-1 list-disc pr-4">
+                <li><strong>المشاهدون النشطون:</strong> الأجهزة التي أرسلت نبضة خلال آخر <span id="window-hint">60</span> ثانية</li>
+                <li><strong>التنزيلات الجارية:</strong> التنزيلات النشطة خلال آخر 10 دقائق (تُحدَّث كل 5 ثوانٍ)</li>
+                <li><strong>الأرشيف:</strong> التنزيلات المكتملة أو الملغاة بنطاق تاريخ مرن</li>
+                <li>كل شيء يتحدّث تلقائياً كل 5 ثوان</li>
+                <li>كل الأوقات بتوقيت السيرفر</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="live-device-details-modal" class="device-details-modal hidden"
+         onclick="closeLiveDeviceDetails()">
+        <div class="device-details-box" onclick="event.stopPropagation()">
+            <div class="device-details-header">
+                <h3><i data-lucide="smartphone" class="w-4 h-4 text-plex-yellow"></i><span>تفاصيل الجهاز</span></h3>
+                <button type="button" class="device-details-close" onclick="closeLiveDeviceDetails()" aria-label="إغلاق">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="live-device-details-body" class="device-details-body">
+                <div class="py-8 text-center"><div class="spinner mx-auto"></div></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ============================================================
+// 📊 State
+// ============================================================
+
+const liveState = {
+    window: 60,
+    autoRefresh: true,
+    refreshInterval: null,
+    allDevices: [],
+};
+
+const archiveState = {
+    fromDate: null,
+    toDate: null,
+    items: [],
+    stats: null,
+};
+
+// ============================================================
+// 🎯 Init
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('window-select')?.addEventListener('change', (e) => {
+        liveState.window = parseInt(e.target.value) || 60;
+        document.getElementById('window-hint').textContent = liveState.window;
+        refreshLive();
+    });
+
+    document.getElementById('auto-refresh')?.addEventListener('change', (e) => {
+        liveState.autoRefresh = e.target.checked;
+        restartAutoRefresh();
+    });
+
+    // تواريخ افتراضية لليوم
+    const today = new Date();
+    const todayStr = formatDateInput(today);
+
+    const fromEl = document.getElementById('archive-from-date');
+    const toEl = document.getElementById('archive-to-date');
+
+    if (fromEl) fromEl.value = todayStr;
+    if (toEl) toEl.value = todayStr;
+
+    refreshLive();
+    loadActiveDownloads();
+    loadArchiveRange();
+
+    restartAutoRefresh();
+
+    setInterval(() => {
+        loadActiveDownloads();
+    }, 5000);
+
+    setInterval(() => {
+        loadArchiveRange();
+    }, 30000);
+});
+
+// ============================================================
+// 🔄 Auto Refresh
+// ============================================================
+
+function restartAutoRefresh() {
+    if (liveState.refreshInterval) {
+        clearInterval(liveState.refreshInterval);
+        liveState.refreshInterval = null;
+    }
+
+    if (liveState.autoRefresh) {
+        liveState.refreshInterval = setInterval(() => {
+            refreshLive();
+        }, 5000);
+    }
+}
+
+// ============================================================
+// 📺 المشاهدون النشطون
+// ============================================================
+
+async function refreshLive() {
+    try {
+        const data = await apiFetch(`/api/devices/live?window=${liveState.window}`);
+
+        if (!data.success) {
+            console.error('فشل التحميل:', data.error);
+            return;
+        }
+
+        flashLastUpdate();
+        updateServerTime(data.timestamp_short);
+
+        const counts = data.counts || {};
+        updateCounters(counts);
+
+        const viewers = data.viewers || [];
+        liveState.allDevices = viewers;
+
+        renderViewers(viewers);
+        updateLiveIndicator(counts.watching || 0);
+
+    } catch (err) {
+        console.error('فشل التحميل:', err);
+        updateLiveIndicator(0);
+    }
+}
+
+function updateCounters(counts) {
+    document.getElementById('count-watching').textContent = counts.watching || 0;
+    document.getElementById('count-paused').textContent = counts.paused || 0;
+    document.getElementById('count-total').textContent = counts.total || 0;
+
+    const el = document.getElementById('viewers-count-text');
+    if (el) {
+        el.textContent = `(${counts.watching || 0} نشط)`;
+    }
+}
+
+function updateLiveIndicator(watchingCount) {
+    const indicator = document.getElementById('live-indicator');
+    const text = document.getElementById('live-indicator-text');
+
+    if (!indicator || !text) return;
+
+    if (watchingCount > 0) {
+        indicator.classList.add('active');
+        text.textContent = `${watchingCount} يشاهد الآن`;
+    } else {
+        indicator.classList.remove('active');
+        text.textContent = 'لا يوجد نشاط';
+    }
+}
+
+function updateServerTime(timeStr) {
+    const el = document.getElementById('server-time');
+    if (el) el.textContent = timeStr || '—';
+
+    const footerTime = document.getElementById('footer-time');
+    if (footerTime) footerTime.textContent = timeStr || '—';
+}
+
+function flashLastUpdate() {
+    const el = document.getElementById('last-update');
+    if (!el) return;
+
+    const now = new Date();
+    const time = now.toLocaleTimeString('ar-EG', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+
+    el.textContent = time;
+    el.classList.add('flash');
+
+    setTimeout(() => {
+        el.classList.remove('flash');
+    }, 500);
+}
+
+function renderViewers(viewers) {
+    const loading = document.getElementById('loading-state');
+    const empty = document.getElementById('empty-state');
+    const wrapper = document.getElementById('viewers-table-wrapper');
+    const tbody = document.getElementById('viewers-tbody');
+    const footer = document.getElementById('table-footer');
+    const footerInfo = document.getElementById('footer-info');
+
+    loading.classList.add('hidden');
+
+    if (!viewers || viewers.length === 0) {
+        empty.classList.remove('hidden');
+        wrapper.classList.add('hidden');
+        footer.classList.add('hidden');
+        if (typeof refreshIcons === 'function') refreshIcons();
+        return;
+    }
+
+    empty.classList.add('hidden');
+    wrapper.classList.remove('hidden');
+    footer.classList.remove('hidden');
+
+    tbody.innerHTML = viewers.map(v => renderViewerRow(v)).join('');
+    footerInfo.textContent = `عرض ${viewers.length} جهاز`;
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function renderViewerRow(v) {
+    const isPlaying = v.is_playing;
+    const hasItem = v.current !== null;
+
+    let statusClass = 'badge-idle';
+    let statusLabel = 'خامل';
+    let statusDot = 'status-idle';
+
+    if (isPlaying && hasItem) {
+        statusClass = 'badge-watching';
+        statusLabel = 'يشاهد';
+        statusDot = 'status-watching';
+    } else if (!isPlaying && hasItem) {
+        statusClass = 'badge-paused';
+        statusLabel = 'متوقف';
+        statusDot = 'status-paused';
+    }
+
+    let mediaInfo = '—';
+    let progressBar = '';
+
+    if (hasItem && v.current) {
+        const title = v.current.media_title || '—';
+        const itemLabel = v.current.item_label ? ` • ${v.current.item_label}` : '';
+        mediaInfo = `<div class="font-bold text-xs truncate">${escapeHtml(title)}</div>
+                     <div class="text-xs text-plex-muted">${escapeHtml(itemLabel)}</div>`;
+
+        const progressPercent = v.current.progress_percent || 0;
+        const posMin = Math.floor((v.current.position || 0) / 60);
+        const durMin = Math.floor((v.current.duration || 0) / 60);
+
+        progressBar = `
+            <div class="flex items-center gap-2">
+                <div class="flex-1">
+                    <div class="mini-progress">
+                        <div class="mini-progress-fill ${isPlaying ? '' : 'paused'}"
+                             style="width: ${progressPercent}%"></div>
+                    </div>
+                </div>
+                <span class="text-xs font-bold text-plex-yellow">${progressPercent.toFixed(0)}%</span>
+            </div>
+            <div class="text-xs text-plex-muted font-mono mt-1">${posMin}m / ${durMin}m</div>
+        `;
+    }
+
+    const lastSeen = v.last_seen_human || '—';
+    const safeDeviceId = encodeURIComponent(v.device_id || '').replace(/'/g, '%27');
+
+    return `
+        <tr>
+            <td>
+                <span class="status-badge ${statusClass}">
+                    <span class="status-dot ${statusDot}"></span>
+                    ${statusLabel}
+                </span>
+            </td>
+            <td>
+                <a class="device-details-link font-bold text-sm truncate max-w-[200px] block"
+                   href="#" onclick="showLiveDeviceDetails('${safeDeviceId}'); return false;">
+                    ${escapeHtml(v.device_name || 'جهاز')}
+                </a>
+                <div class="text-xs text-plex-muted">${escapeHtml(v.os_version || '')}</div>
+            </td>
+            <td class="hide-mobile">
+                <div class="text-xs text-plex-muted truncate">${escapeHtml(v.device_model || '—')}</div>
+                <div class="text-xs text-plex-muted font-mono">v${escapeHtml(v.app_version || '—')}</div>
+            </td>
+            <td>${mediaInfo}</td>
+            <td>${progressBar}</td>
+            <td><span class="text-xs text-plex-muted">${escapeHtml(lastSeen)}</span></td>
+            <td><span class="text-xs text-plex-muted font-mono">${escapeHtml(v.ip_address || '—')}</span></td>
+            <td>
+                <button type="button"
+                        onclick="deleteDevice('${escapeHtml(v.device_id)}')"
+                        class="btn-flat p-1.5">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+}
+
+// ============================================================
+// 📥 التنزيلات الجارية
+// ============================================================
+
+async function loadActiveDownloads() {
+    try {
+        const data = await apiFetch('/api/download/active?minutes=10');
+
+        const loading = document.getElementById('active-downloads-loading');
+        const empty = document.getElementById('active-downloads-empty');
+        const wrapper = document.getElementById('active-downloads-table-wrapper');
+        const tbody = document.getElementById('active-downloads-tbody');
+        const countEl = document.getElementById('active-downloads-count');
+        const updateEl = document.getElementById('downloads-last-update');
+
+        loading.classList.add('hidden');
+
+        if (updateEl) {
+            updateEl.textContent = 'محدّث ' + new Date().toLocaleTimeString('ar-EG');
+        }
+
+        if (!data.success || !data.downloads || data.downloads.length === 0) {
+            empty.classList.remove('hidden');
+            wrapper.classList.add('hidden');
+            if (countEl) countEl.textContent = '(0)';
+            updateDownloadingCounter(0);
+            return;
+        }
+
+        empty.classList.add('hidden');
+        wrapper.classList.remove('hidden');
+        if (countEl) countEl.textContent = `(${data.downloads.length})`;
+        updateDownloadingCounter(data.downloads.length);
+
+        const downloads = [...data.downloads].sort((a, b) => {
+            const deviceOrder = String(a.device_id || '').localeCompare(String(b.device_id || ''));
+            if (deviceOrder) return deviceOrder;
+            return String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
+        });
+        tbody.innerHTML = downloads.map(d => renderActiveRow(d)).join('');
+
+        if (typeof refreshIcons === 'function') refreshIcons();
+    } catch (err) {
+        console.error('فشل تحميل التنزيلات النشطة:', err);
+    }
+}
+
+function updateDownloadingCounter(count) {
+    const el = document.getElementById('count-downloading');
+    if (el) el.textContent = count;
+}
+
+function renderActiveRow(d) {
+    const percent = d.percentage || 0;
+    const downloadedMB = d.downloaded_mb || 0;
+    const totalMB = d.total_mb || 0;
+    const speed = d.download_speed_kbps || 0;
+    const eta = d.eta_seconds;
+
+    let speedText = '—';
+    if (speed > 0) {
+        if (speed >= 1024) {
+            speedText = (speed / 1024).toFixed(1) + ' MB/s';
+        } else {
+            speedText = Math.round(speed) + ' KB/s';
+        }
+    }
+
+    let etaText = '—';
+    if (eta && eta > 0) {
+        if (eta < 60) etaText = `${eta}ث`;
+        else if (eta < 3600) etaText = `${Math.floor(eta / 60)}د`;
+        else etaText = `${Math.floor(eta / 3600)}س ${Math.floor((eta % 3600) / 60)}د`;
+    }
+
+    let episodeLabel = '—';
+    if (d.season_number && d.episode_number) {
+        episodeLabel = `S${String(d.season_number).padStart(2, '0')}E${String(d.episode_number).padStart(2, '0')}`;
+    } else if (d.media_type === 'movie') {
+        episodeLabel = '🎬 فيلم';
+    }
+
+    const deviceName = d.device_name || 'جهاز';
+    const deviceModel = d.device_model || '';
+    const appVersion = d.app_version || '';
+    const mediaTitle = d.media_title_full || d.media_title || '—';
+    const safeDeviceId = encodeURIComponent(d.device_id || '').replace(/'/g, '%27');
+
+    return `
+        <tr>
+            <td>
+                <a class="device-name device-details-link block" href="#"
+                   title="${escapeHtml(deviceName)}"
+                   onclick="showLiveDeviceDetails('${safeDeviceId}'); return false;">
+                    ${escapeHtml(deviceName)}
+                </a>
+            </td>
+            <td>
+                <div class="media-title" title="${escapeHtml(mediaTitle)}">
+                    ${escapeHtml(mediaTitle)}
+                </div>
+            </td>
+            <td>
+                <div class="device-model" title="${escapeHtml(deviceModel || '—')}">${escapeHtml(deviceModel || '—')}</div>
+                <div class="device-model" title="إصدار التطبيق v${escapeHtml(appVersion || '—')}">v${escapeHtml(appVersion || '—')}</div>
+            </td>
+            <td class="episode-label">${escapeHtml(episodeLabel)}</td>
+            <td class="speed-value">${escapeHtml(speedText)}</td>
+            <td class="eta-value">${escapeHtml(etaText)}</td>
+            <td>
+                <div class="flex items-center gap-2">
+                    <div class="flex-1">
+                        <div class="download-progress-bar">
+                            <div class="download-progress-fill" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-blue-400 flex-shrink-0">
+                        ${percent.toFixed(0)}%
+                    </span>
+                </div>
+                <div class="text-xs text-plex-muted font-mono mt-1">
+                    ${downloadedMB.toFixed(0)} / ${totalMB.toFixed(0)} MB
+                </div>
+            </td>
+            <td>
+                <button type="button"
+                        onclick="removeActiveDownload('${escapeHtml(d.device_id)}', ${d.item_id})"
+                        class="btn-flat p-1.5">
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+            </td>
+        </tr>
+    `;
+}
+
+async function removeActiveDownload(deviceId, itemId) {
+    if (!confirm('حذف هذا التنزيل من القائمة؟\n(سيُسجَّل كإلغاء)')) return;
+
+    try {
+        const data = await apiFetch(
+            `/api/download/active/${encodeURIComponent(deviceId)}/${itemId}`,
+            { method: 'DELETE' }
+        );
+
+        if (data.success) {
+            showToast(`تم حذف ${data.deleted} سجل`, 'success', null, 2000);
+            loadActiveDownloads();
+        } else {
+            showToast(data.error || 'فشل الحذف', 'error');
+        }
+    } catch (err) {
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+// ============================================================
+// 📚 الأرشيف — بنطاق تاريخ
+// ============================================================
+
+function archiveQuickRange(range) {
+    const today = new Date();
+    let fromDate = new Date();
+
+    switch (range) {
+        case 'today': fromDate = today; break;
+        case 'week': fromDate = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000); break;
+        case 'month': fromDate = new Date(today.getTime() - 29 * 24 * 60 * 60 * 1000); break;
+        case 'quarter': fromDate = new Date(today.getTime() - 89 * 24 * 60 * 60 * 1000); break;
+    }
+
+    const fromStr = formatDateInput(fromDate);
+    const toStr = formatDateInput(today);
+
+    document.getElementById('archive-from-date').value = fromStr;
+    document.getElementById('archive-to-date').value = toStr;
+
+    document.querySelectorAll('.archive-quick-btn').forEach(btn => {
+        const label = btn.textContent.trim();
+        const isMatch = (
+            (range === 'today' && label === 'اليوم') ||
+            (range === 'week' && label === '7 أيام') ||
+            (range === 'month' && label === '30 يوم') ||
+            (range === 'quarter' && label === '90 يوم')
+        );
+        btn.classList.toggle('bg-plex-yellow', isMatch);
+        btn.classList.toggle('text-black', isMatch);
+        btn.classList.toggle('font-bold', isMatch);
+    });
+
+    loadArchiveRange();
+}
+
+function formatDateInput(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+async function loadArchiveRange() {
+    const fromEl = document.getElementById('archive-from-date');
+    const toEl = document.getElementById('archive-to-date');
+
+    const fromDate = fromEl?.value;
+    const toDate = toEl?.value;
+
+    if (!fromDate || !toDate) {
+        showToast('الرجاء اختيار نطاق زمني', 'warning');
+        return;
+    }
+
+    if (fromDate > toDate) {
+        showToast('تاريخ البداية يجب أن يكون قبل النهاية', 'warning');
+        return;
+    }
+
+    archiveState.fromDate = fromDate;
+    archiveState.toDate = toDate;
+
+    const loading = document.getElementById('archive-loading');
+    const empty = document.getElementById('archive-empty');
+    const table = document.getElementById('archive-table-wrapper');
+    const deleteBar = document.getElementById('archive-delete-bar');
+
+    loading.classList.remove('hidden');
+    empty.classList.add('hidden');
+    table.classList.add('hidden');
+    deleteBar.classList.add('hidden');
+
+    try {
+        const url = `/api/download/archive/range?from_date=${encodeURIComponent(fromDate)}&to_date=${encodeURIComponent(toDate)}`;
+        const data = await apiFetch(url);
+
+        loading.classList.add('hidden');
+
+        if (!data.success) {
+            showToast(data.error || 'فشل التحميل', 'error');
+            empty.classList.remove('hidden');
+            return;
+        }
+
+        archiveState.items = data.items || [];
+        archiveState.stats = data.stats;
+
+        const countLabel = document.getElementById('archive-count-label');
+        if (countLabel) {
+            countLabel.textContent = `(${data.stats.total} تنزيل)`;
+        }
+
+        if (archiveState.items.length === 0) {
+            empty.classList.remove('hidden');
+            updateArchiveStats(null);
+            return;
+        }
+
+        table.classList.remove('hidden');
+        deleteBar.classList.remove('hidden');
+
+        renderArchiveTable(archiveState.items);
+        updateArchiveStats(data.stats);
+
+        if (typeof refreshIcons === 'function') refreshIcons();
+
+    } catch (err) {
+        loading.classList.add('hidden');
+        empty.classList.remove('hidden');
+        console.error('فشل تحميل الأرشيف:', err);
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+function renderArchiveTable(items) {
+    const tbody = document.getElementById('archive-tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = items.map(item => renderArchiveRow(item)).join('');
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function renderArchiveRow(item) {
+    const isCompleted = item.action === 'download_complete';
+    const statusIcon = isCompleted ? '✅' : '❌';
+    const statusLabel = isCompleted ? 'اكتمل' : 'أُلغي';
+
+    const dateDisplay = item.date_display || '—';
+    const timeDisplay = item.timestamp_short || '';
+
+    const deviceName = item.device_full_name || 'جهاز';
+    const deviceModel = item.device_model || '';
+
+    const mediaTitle = item.media_full_title || '—';
+    const fileName = item.file_name || '';
+
+    let episodeLabel = '—';
+    if (item.season_number && item.episode_number) {
+        episodeLabel = `S${String(item.season_number).padStart(2, '0')}E${String(item.episode_number).padStart(2, '0')}`;
+    } else if (item.media_type === 'movie') {
+        episodeLabel = '🎬 فيلم';
+    }
+
+    const sizeMb = item.size_mb || 0;
+    const sizeDisplay = sizeMb >= 1024
+        ? `${(sizeMb / 1024).toFixed(2)} GB`
+        : `${sizeMb.toFixed(0)} MB`;
+
+    return `
+        <tr>
+            <td class="cell-date">${escapeHtml(dateDisplay)}</td>
+            <td class="cell-time">${escapeHtml(timeDisplay)}</td>
+            <td>
+                <div class="cell-device-name" title="${escapeHtml(deviceName)}">
+                    ${escapeHtml(deviceName)}
+                </div>
+                ${deviceModel ? `<div class="cell-device-model" title="${escapeHtml(deviceModel)}">${escapeHtml(deviceModel)}</div>` : ''}
+            </td>
+            <td>
+                <div class="cell-media-title" title="${escapeHtml(mediaTitle)}">
+                    ${escapeHtml(mediaTitle)}
+                </div>
+                ${fileName ? `<div class="cell-media-subtitle" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</div>` : ''}
+            </td>
+            <td class="cell-episode">${escapeHtml(episodeLabel)}</td>
+            <td class="cell-size">${escapeHtml(sizeDisplay)}</td>
+            <td>
+                <span class="status-badge ${isCompleted ? 'badge-watching' : 'badge-idle'}"
+                      style="font-size: 10px;">
+                    ${statusIcon} ${statusLabel}
+                </span>
+            </td>
+        </tr>
+    `;
+}
+
+function updateArchiveStats(stats) {
+    const bar = document.getElementById('archive-stats-bar');
+    if (!bar) return;
+
+    if (!stats || stats.total === 0) {
+        bar.classList.add('hidden');
+        return;
+    }
+
+    bar.classList.remove('hidden');
+
+    const sizeDisplay = stats.total_size_mb >= 1024
+        ? `${(stats.total_size_mb / 1024).toFixed(2)} GB`
+        : `${stats.total_size_mb.toFixed(0)} MB`;
+
+    bar.innerHTML = `
+        <div class="stat-chip">
+            <i data-lucide="list" class="w-3 h-3 text-plex-muted"></i>
+            <span class="stat-chip-label">الإجمالي:</span>
+            <span class="stat-chip-value">${stats.total}</span>
+        </div>
+        <div class="stat-chip">
+            <i data-lucide="check-circle" class="w-3 h-3 text-green-400"></i>
+            <span class="stat-chip-label">اكتمل:</span>
+            <span class="stat-chip-value" style="color: #10b981;">${stats.completed}</span>
+        </div>
+        ${stats.cancelled > 0 ? `
+            <div class="stat-chip">
+                <i data-lucide="x-circle" class="w-3 h-3 text-red-400"></i>
+                <span class="stat-chip-label">أُلغي:</span>
+                <span class="stat-chip-value" style="color: #ef4444;">${stats.cancelled}</span>
+            </div>
+        ` : ''}
+        <div class="stat-chip">
+            <i data-lucide="hard-drive" class="w-3 h-3 text-plex-muted"></i>
+            <span class="stat-chip-label">الحجم الكلي:</span>
+            <span class="stat-chip-value">${sizeDisplay}</span>
+        </div>
+        <div class="stat-chip">
+            <i data-lucide="smartphone" class="w-3 h-3 text-plex-muted"></i>
+            <span class="stat-chip-label">الأجهزة:</span>
+            <span class="stat-chip-value">${stats.unique_devices}</span>
+        </div>
+        <div class="stat-chip">
+            <i data-lucide="calendar" class="w-3 h-3 text-plex-muted"></i>
+            <span class="stat-chip-label">الأيام:</span>
+            <span class="stat-chip-value">${stats.days_count}</span>
+        </div>
+    `;
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+async function deleteArchiveRange() {
+    if (!archiveState.fromDate || !archiveState.toDate) {
+        showToast('لا يوجد نطاق محدد', 'warning');
+        return;
+    }
+
+    const fromDate = archiveState.fromDate;
+    const toDate = archiveState.toDate;
+    const total = archiveState.stats?.total || 0;
+
+    const message = `⚠️ تحذير!\n\nسيتم حذف ${total} سجل أرشيف من:\n${fromDate} إلى ${toDate}\n\nهذا الإجراء لا يمكن التراجع عنه!`;
+
+    if (!confirm(message)) return;
+
+    const confirmText = prompt(`للتأكيد النهائي، اكتب كلمة "حذف" (بالعربية):`);
+
+    if (confirmText !== 'حذف') {
+        showToast('أُلغي الحذف', 'info', null, 2000);
+        return;
+    }
+
+    try {
+        showLoading('جاري حذف الأرشيف...');
+
+        const data = await apiFetch('/api/download/archive/range', {
+            method: 'DELETE',
+            body: {
+                from_date: fromDate,
+                to_date: toDate,
+                confirm: true,
+            },
+        });
+
+        hideLoading();
+
+        if (data.success) {
+            showToast(`✅ تم حذف ${data.deleted} سجل`, 'success', null, 3000);
+            loadArchiveRange();
+        } else {
+            showToast(data.error || 'فشل الحذف', 'error');
+        }
+    } catch (err) {
+        hideLoading();
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+function clearArchiveRange() {
+    const fromEl = document.getElementById('archive-from-date');
+    const toEl = document.getElementById('archive-to-date');
+
+    if (fromEl) fromEl.value = '';
+    if (toEl) toEl.value = '';
+
+    document.querySelectorAll('.archive-quick-btn').forEach(btn => {
+        btn.classList.remove('bg-plex-yellow', 'text-black', 'font-bold');
+    });
+
+    document.getElementById('archive-table-wrapper')?.classList.add('hidden');
+    document.getElementById('archive-delete-bar')?.classList.add('hidden');
+    document.getElementById('archive-stats-bar')?.classList.add('hidden');
+    document.getElementById('archive-empty')?.classList.remove('hidden');
+
+    const countLabel = document.getElementById('archive-count-label');
+    if (countLabel) countLabel.textContent = '—';
+
+    archiveState.fromDate = null;
+    archiveState.toDate = null;
+    archiveState.items = [];
+    archiveState.stats = null;
+}
+
+async function showLiveDeviceDetails(encodedDeviceId) {
+    const deviceId = decodeURIComponent(encodedDeviceId || '');
+    const modal = document.getElementById('live-device-details-modal');
+    const body = document.getElementById('live-device-details-body');
+    if (!modal || !body || !deviceId) return;
+
+    modal.classList.remove('hidden');
+    body.innerHTML = '<div class="py-8 text-center"><div class="spinner mx-auto"></div></div>';
+
+    try {
+        const data = await apiFetch(`/api/devices/${encodeURIComponent(deviceId)}`);
+        if (!data.success || !data.device) {
+            body.innerHTML = '<div class="py-8 text-center text-plex-muted">تعذر تحميل تفاصيل الجهاز</div>';
+            return;
+        }
+
+        const d = data.device;
+        const fields = [
+            ['اسم الجهاز', d.device_name || '—'],
+            ['معرّف الجهاز', d.device_id || '—', true],
+            ['الموديل', d.device_model || '—'],
+            ['النوع', d.device_type || '—'],
+            ['نظام التشغيل', d.os_version || '—'],
+            ['إصدار التطبيق', `v${d.app_version || '—'}`, true],
+            ['عنوان IP', d.ip_address || '—', true],
+            ['الحالة', d.is_active ? '✅ مسموح' : '🚫 محظور'],
+            ['أول اتصال', d.first_connected || '—', true],
+            ['آخر ظهور', d.last_seen || '—', true],
+            ['آخر تصفير للتنزيلات', d.downloads_reset_at || 'لم يُصفَّر بعد', true],
+        ];
+        body.innerHTML = `<div class="device-info-grid">${fields.map(([label, value, mono]) => `
+            <div class="device-info-item">
+                <div class="device-info-label">${escapeHtml(label)}</div>
+                <div class="device-info-value${mono ? ' mono' : ''}">${escapeHtml(value)}</div>
+            </div>`).join('')}</div>`;
+        if (typeof refreshIcons === 'function') refreshIcons();
+    } catch (err) {
+        body.innerHTML = '<div class="py-8 text-center text-plex-muted">تعذر الاتصال لتحميل التفاصيل</div>';
+    }
+}
+
+function closeLiveDeviceDetails() {
+    document.getElementById('live-device-details-modal')?.classList.add('hidden');
+}
+
+// ============================================================
+// 🗑️ حذف جهاز
+// ============================================================
+
+async function deleteDevice(deviceId) {
+    if (!confirm('هل تريد حذف هذا الجهاز من القائمة؟')) return;
+
+    try {
+        const data = await apiFetch(`/api/devices/${encodeURIComponent(deviceId)}`, {
+            method: 'DELETE',
+        });
+
+        if (data.success) {
+            showToast('تم الحذف', 'success', null, 2000);
+            refreshLive();
+        } else {
+            showToast(data.error || 'فشل الحذف', 'error');
+        }
+    } catch (err) {
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+async function clearInactive() {
+    if (!confirm('حذف كل الأجهزة التي لم تظهر منذ 7 أيام؟')) return;
+
+    try {
+        const data = await apiFetch('/api/devices/inactive?days=7', {
+            method: 'DELETE',
+        });
+
+        if (data.success) {
+            showToast(`تم حذف ${data.deleted} جهاز`, 'success', null, 3000);
+            refreshLive();
+        } else {
+            showToast(data.error || 'فشل', 'error');
+        }
+    } catch (err) {
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+// ============================================================
+// 🧰 Helpers
+// ============================================================
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ============================================================
+// 🌐 Exports
+// ============================================================
+
+window.refreshLive = refreshLive;
+window.deleteDevice = deleteDevice;
+window.clearInactive = clearInactive;
+window.archiveQuickRange = archiveQuickRange;
+window.loadArchiveRange = loadArchiveRange;
+window.clearArchiveRange = clearArchiveRange;
+window.deleteArchiveRange = deleteArchiveRange;
+window.loadActiveDownloads = loadActiveDownloads;
+window.removeActiveDownload = removeActiveDownload;
+</script>
+{% endblock %}

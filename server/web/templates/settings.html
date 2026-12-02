@@ -1,0 +1,3476 @@
+{% extends "base.html" %}
+
+{% block title %}الإعدادات{% endblock %}
+
+{% block extra_head %}
+<style>
+    .setting-card { transition: all 0.2s ease; }
+    .setting-card:hover { border-color: rgba(229, 160, 13, 0.3); }
+
+    .toggle-switch {
+        position: relative;
+        width: 48px; height: 26px;
+        background: #2a2a2a;
+        border-radius: 13px;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+    .toggle-switch.active { background: #e5a00d; }
+    .toggle-switch::after {
+        content: '';
+        position: absolute;
+        top: 3px; right: 3px;
+        width: 20px; height: 20px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .toggle-switch.active::after { transform: translateX(-22px); }
+
+    .number-input {
+        background: #252525;
+        border: 1px solid #2a2a2a;
+        color: #e5e5e5;
+        border-radius: 8px;
+        padding: 8px 12px;
+        width: 100px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 14px;
+        transition: all 0.2s ease;
+    }
+    .number-input:focus {
+        outline: none;
+        border-color: #e5a00d;
+        box-shadow: 0 0 0 3px rgba(229, 160, 13, 0.15);
+    }
+
+    .text-input {
+        background: #252525;
+        border: 1px solid #2a2a2a;
+        color: #e5e5e5;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        width: 100%;
+    }
+    .text-input:focus {
+        outline: none;
+        border-color: #e5a00d;
+        box-shadow: 0 0 0 3px rgba(229, 160, 13, 0.15);
+    }
+
+    .preset-btn {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        background: #252525;
+        border: 1px solid #2a2a2a;
+        color: #a0a0a0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .preset-btn:hover { border-color: rgba(229,160,13,0.5); color: #e5a00d; }
+    .preset-btn.active {
+        background: #e5a00d;
+        color: #000;
+        border-color: #e5a00d;
+        font-weight: bold;
+    }
+
+    .monitor-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .status-active {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .status-inactive {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .status-pulse {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+    }
+
+    .save-bar {
+        position: fixed;
+        bottom: 0; right: 0; left: 0;
+        z-index: 40;
+        background: rgba(26, 26, 26, 0.98);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid #2a2a2a;
+        padding: 16px 24px;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+    }
+    @media (min-width: 768px) {
+        .save-bar { right: 256px; }
+    }
+    .save-bar.visible { display: flex; }
+
+    .save-bar-message {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #e5a00d;
+        font-weight: bold;
+    }
+
+    .btn-save {
+        background: #e5a00d;
+        color: #000;
+        font-weight: bold;
+        padding: 10px 24px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    .btn-save:hover { background: #f5b01d; transform: translateY(-1px); }
+    .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-discard {
+        background: transparent;
+        color: #a0a0a0;
+        font-weight: bold;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid #2a2a2a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    .btn-discard:hover { border-color: rgba(239, 68, 68, 0.5); color: #ef4444; }
+
+    /* Tokens */
+    .token-card {
+        background: #252525;
+        border: 1px solid #2a2a2a;
+        border-radius: 12px;
+        padding: 16px;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    .token-card:hover { border-color: rgba(229, 160, 13, 0.3); }
+    .token-card.inactive { opacity: 0.6; }
+
+    .token-value {
+        background: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        color: #e5a00d;
+        word-break: break-all;
+        position: relative;
+        cursor: pointer;
+    }
+    .token-value:hover { background: #1f1f1f; }
+
+    .token-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: bold;
+    }
+    .token-badge.active {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+    }
+    .token-badge.inactive {
+        background: rgba(107, 114, 128, 0.15);
+        color: #9ca3af;
+    }
+
+    .token-action-btn {
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        background: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        color: #a0a0a0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .token-action-btn:hover { border-color: rgba(229,160,13,0.5); color: #e5a00d; }
+    .token-action-btn.danger:hover { border-color: rgba(239,68,68,0.5); color: #ef4444; }
+
+    .setup-url-box {
+        background: linear-gradient(135deg, rgba(229, 160, 13, 0.08) 0%, rgba(229, 160, 13, 0.02) 100%);
+        border: 1px solid rgba(229, 160, 13, 0.3);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    /* سرعة التنزيل */
+    .speed-input-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .speed-input {
+        background: #252525;
+        border: 2px solid #2a2a2a;
+        color: #e5e5e5;
+        border-radius: 10px;
+        padding: 10px 16px;
+        width: 120px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 18px;
+        transition: all 0.2s ease;
+    }
+    .speed-input:focus {
+        outline: none;
+        border-color: #e5a00d;
+        box-shadow: 0 0 0 4px rgba(229, 160, 13, 0.15);
+    }
+    .speed-input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .speed-unit {
+        font-size: 14px;
+        color: #a0a0a0;
+        font-weight: bold;
+    }
+
+    .speed-preset-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: bold;
+        background: #252525;
+        border: 1px solid #2a2a2a;
+        color: #a0a0a0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .speed-preset-btn:hover {
+        border-color: rgba(229,160,13,0.5);
+        color: #e5a00d;
+    }
+    .speed-preset-btn.active {
+        background: #e5a00d;
+        color: #000;
+        border-color: #e5a00d;
+    }
+
+    .speed-info {
+        background: rgba(59, 130, 246, 0.08);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #93c5fd;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .speed-current {
+        background: linear-gradient(135deg, rgba(229, 160, 13, 0.08) 0%, rgba(229, 160, 13, 0.02) 100%);
+        border: 1px solid rgba(229, 160, 13, 0.3);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .speed-current-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: #e5a00d;
+    }
+
+    /* البث المباشر */
+    .live-tv-current {
+        background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.02) 100%);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .live-tv-current-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: #ef4444;
+    }
+    .live-tv-current-value.enabled {
+        color: #10b981;
+    }
+    .live-tv-info {
+        background: rgba(59, 130, 246, 0.08);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #93c5fd;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /* 🆕 التحديث الإجباري */
+    .update-current {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.02) 100%);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .update-current-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: #3b82f6;
+    }
+    .update-current-value.forced {
+        color: #ef4444;
+    }
+    .update-info {
+        background: rgba(59, 130, 246, 0.08);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #93c5fd;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .update-warning {
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #fbbf24;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(4px);
+        z-index: 80;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .modal-backdrop.visible { display: flex; }
+
+    .modal-content {
+        background: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        max-width: 500px;
+        width: 100%;
+        animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    /* 🆕 🤖 AI Agent */
+    .ai-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    .ai-status-ready {
+        background: rgba(16, 185, 129, 0.15);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .ai-status-disabled {
+        background: rgba(107, 114, 128, 0.15);
+        color: #9ca3af;
+        border: 1px solid rgba(107, 114, 128, 0.3);
+    }
+    .ai-status-missing {
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .ai-status-error {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .ai-provider-card {
+        padding: 14px;
+        border: 2px solid #2a2a2a;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: #1a1a1a;
+    }
+    .ai-provider-card:hover { border-color: rgba(229, 160, 13, 0.4); }
+    .ai-provider-card.selected {
+        border-color: #e5a00d;
+        background: rgba(229, 160, 13, 0.08);
+    }
+
+    .ai-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+    }
+    .ai-stat-box {
+        background: #1a1a1a;
+        border: 1px solid #2a2a2a;
+        border-radius: 10px;
+        padding: 14px;
+        text-align: center;
+    }
+    .ai-stat-value {
+        font-size: 22px;
+        font-weight: 900;
+        color: #e5a00d;
+        font-family: 'Courier New', monospace;
+    }
+    .ai-stat-label {
+        font-size: 11px;
+        color: #808080;
+        margin-top: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .ai-cache-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .ai-cache-table th {
+        padding: 10px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #808080;
+        text-transform: uppercase;
+        text-align: right;
+        border-bottom: 1px solid #2a2a2a;
+        background: rgba(0,0,0,0.2);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+    .ai-cache-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #1f1f1f;
+        color: #e5e5e5;
+        vertical-align: middle;
+    }
+    .ai-cache-table tr:hover td { background: rgba(229, 160, 13, 0.04); }
+    .ai-cache-table .cell-name {
+        font-weight: bold;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ai-cache-table .cell-en {
+        color: #a0a0a0;
+        font-size: 12px;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ai-cache-table .cell-tmdb {
+        font-family: 'Courier New', monospace;
+        color: #e5a00d;
+        font-weight: bold;
+        font-size: 12px;
+    }
+    .ai-cache-table .cell-conf {
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+    }
+    .ai-cache-table .cell-hits {
+        font-family: 'Courier New', monospace;
+        color: #10b981;
+        font-weight: bold;
+        font-size: 12px;
+    }
+
+    .ai-key-warning {
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #fbbf24;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .ai-info-box {
+        background: rgba(59, 130, 246, 0.08);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 13px;
+        color: #93c5fd;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="p-6 lg:p-8 max-w-4xl mx-auto pb-32">
+
+    <!-- مسار التنقل -->
+    <nav class="flex items-center gap-2 text-sm text-plex-muted mb-6">
+        <a href="{{ url_for('web.dashboard_page') }}" class="hover:text-plex-yellow transition flex items-center gap-1">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            الرئيسية
+        </a>
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span class="text-plex-text">الإعدادات</span>
+    </nav>
+
+    <!-- رأس الصفحة -->
+    <div class="flex items-start gap-4 mb-8">
+        <div class="w-14 h-14 rounded-2xl bg-plex-yellow/10 flex items-center justify-center border border-plex-yellow/20 flex-shrink-0">
+            <i data-lucide="settings" class="w-7 h-7 text-plex-yellow"></i>
+        </div>
+        <div class="flex-1">
+            <h1 class="text-3xl font-black mb-1">الإعدادات</h1>
+            <p class="text-plex-muted">تحكّم كامل في المراقبة، TMDB، API، والواجهة</p>
+        </div>
+    </div>
+
+    <!-- رسالة خطأ -->
+    <div id="settings-error"
+         class="hidden mb-5 p-4 rounded-lg bg-red-900/30 border border-red-700/50 text-red-300 text-sm flex items-start gap-3">
+        <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+        <span id="settings-error-text"></span>
+    </div>
+
+    <!-- بانر تغييرات غير محفوظة -->
+    <div id="unsaved-banner"
+         class="hidden mb-5 p-4 rounded-lg bg-yellow-900/30 border border-yellow-700/50 text-yellow-300 text-sm flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+        <div class="flex-1">
+            <div class="font-bold mb-1">لديك تغييرات غير محفوظة</div>
+            <div class="text-xs">اضغط "حفظ الإعدادات" في الأسفل لتطبيق التغييرات</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 📡 المراقبة -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                    <i data-lucide="radar" class="w-5 h-5 text-blue-400"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">المراقبة التلقائية</h2>
+                    <p class="text-xs text-plex-muted">اكتشاف الملفات الجديدة تلقائياً</p>
+                </div>
+            </div>
+            <div id="monitor-status-badge" class="monitor-status status-inactive">
+                <span class="status-pulse"></span>
+                <span id="monitor-status-text">غير مفعّلة</span>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل المراقبة</div>
+                <div class="text-xs text-plex-muted">فحص المكتبات دورياً لاكتشاف الملفات الجديدة</div>
+            </div>
+            <div class="toggle-switch" data-setting="monitor_enabled" onclick="toggleLocalSetting(this)"></div>
+        </div>
+
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <div class="font-bold mb-1">فترة الفحص</div>
+                    <div class="text-xs text-plex-muted">كل كم دقيقة يتم فحص المكتبات</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="monitor-interval-input"
+                           data-setting="monitor_interval_minutes"
+                           min="1" max="1440" value="15" class="number-input">
+                    <span class="text-sm text-plex-muted">دقيقة</span>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="preset-btn" data-value="5" onclick="setIntervalPreset(5)">5 د</button>
+                <button type="button" class="preset-btn" data-value="10" onclick="setIntervalPreset(10)">10 د</button>
+                <button type="button" class="preset-btn" data-value="15" onclick="setIntervalPreset(15)">15 د</button>
+                <button type="button" class="preset-btn" data-value="30" onclick="setIntervalPreset(30)">30 د</button>
+                <button type="button" class="preset-btn" data-value="60" onclick="setIntervalPreset(60)">ساعة</button>
+                <button type="button" class="preset-btn" data-value="180" onclick="setIntervalPreset(180)">3 ساعات</button>
+                <button type="button" class="preset-btn" data-value="360" onclick="setIntervalPreset(360)">6 ساعات</button>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">مسح تلقائي</div>
+                <div class="text-xs text-plex-muted">Quick Scan عند اكتشاف تغيير</div>
+            </div>
+            <div class="toggle-switch" data-setting="monitor_auto_scan" onclick="toggleLocalSetting(this)"></div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تحديث الميتا تلقائياً</div>
+                <div class="text-xs text-plex-muted">جلب البيانات من TMDB للوسائط الجديدة</div>
+            </div>
+            <div class="toggle-switch" data-setting="monitor_auto_metadata" onclick="toggleLocalSetting(this)"></div>
+        </div>
+
+        <div id="monitor-info" class="bg-plex-hover/50 rounded-lg p-4 mb-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div>
+                    <div class="text-2xl font-bold text-plex-yellow" id="info-libraries">—</div>
+                    <div class="text-xs text-plex-muted">مكتبة</div>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-plex-yellow" id="info-total-size">—</div>
+                    <div class="text-xs text-plex-muted">حجم إجمالي</div>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-plex-yellow" id="info-total-files">—</div>
+                    <div class="text-xs text-plex-muted">ملف</div>
+                </div>
+                <div>
+                    <div class="text-2xl font-bold text-plex-yellow" id="info-next-check">—</div>
+                    <div class="text-xs text-plex-muted">الفحص التالي</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="runMonitorNow()"
+                    class="bg-plex-yellow text-black font-bold px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                فحص الآن
+            </button>
+            <button type="button" onclick="restartMonitor()"
+                    class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                إعادة الجدولة
+            </button>
+            <button type="button" onclick="refreshMonitorStatus()"
+                    class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="activity" class="w-4 h-4"></i>
+                تحديث الحالة
+            </button>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 📺 البث المباشر -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                    <i data-lucide="tv" class="w-5 h-5 text-red-400"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">البث المباشر</h2>
+                    <p class="text-xs text-plex-muted">
+                        إعدادات الاتصال بسيرفر البث (HLS) لجلب القنوات وتشغيلها
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="live-tv-current mb-5">
+            <div>
+                <div class="text-xs text-plex-muted mb-1">الحالة الحالية</div>
+                <div class="live-tv-current-value" id="live-tv-current-value">معطّل</div>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center">
+                <i data-lucide="tv" class="w-6 h-6 text-red-400"></i>
+            </div>
+        </div>
+
+        <!-- تفعيل البث -->
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل البث المباشر</div>
+                <div class="text-xs text-plex-muted">
+                    عند التفعيل → يظهر التبويب في التطبيق
+                </div>
+            </div>
+            <div class="toggle-switch" id="live-tv-enabled-toggle" onclick="toggleLiveTvEnabled()"></div>
+        </div>
+
+        <!-- رابط API -->
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="font-bold mb-2">رابط جلب القنوات (API URL)</div>
+            <div class="text-xs text-plex-muted mb-3">
+                الرابط الذي يعيد قائمة القنوات بصيغة JSON (مثال: http://192.168.20.30:3232/api/active_channels)
+            </div>
+            <input type="text" id="live-tv-api-url" dir="ltr"
+                   placeholder="http://192.168.20.30:3232/api/active_channels"
+                   class="text-input" style="font-family: monospace;">
+        </div>
+
+        <!-- رابط سيرفر البث -->
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="font-bold mb-2">سيرفر البث الأساسي (Base URL)</div>
+            <div class="text-xs text-plex-muted mb-3">
+                الرابط الذي سيدمج مع مسار HLS (مثال: http://192.168.20.30:88)
+            </div>
+            <input type="text" id="live-tv-base-url" dir="ltr"
+                   placeholder="http://192.168.20.30:88"
+                   class="text-input" style="font-family: monospace;">
+        </div>
+
+        <div class="flex justify-end mt-4">
+            <button type="button" onclick="saveLiveTvNow()" id="save-live-tv-btn"
+                    class="bg-plex-yellow text-black font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                حفظ فوري
+            </button>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 🆕 📲 التحديث الإجباري -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                    <i data-lucide="download-cloud" class="w-5 h-5 text-blue-400"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">التحديث الإجباري</h2>
+                    <p class="text-xs text-plex-muted">
+                        إجبار تطبيق الأندرويد على التحديث عند توفر إصدار جديد
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- عرض الحالة الحالية -->
+        <div class="update-current mb-5">
+            <div>
+                <div class="text-xs text-plex-muted mb-1">آخر إصدار متاح</div>
+                <div class="update-current-value" id="update-current-value">v1.0.0</div>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
+                <i data-lucide="package" class="w-6 h-6 text-blue-400"></i>
+            </div>
+        </div>
+
+        <!-- آخر إصدار -->
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">آخر إصدار</div>
+                <div class="text-xs text-plex-muted">مثال: 1.0.1</div>
+            </div>
+            <input type="text" id="app-latest-version-input"
+                   placeholder="1.0.0"
+                   class="number-input" style="width: 140px; font-family: monospace;">
+        </div>
+
+        <!-- الحد الأدنى -->
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">الحد الأدنى المطلوب</div>
+                <div class="text-xs text-plex-muted">أي إصدار أقل يُجبَر على التحديث</div>
+            </div>
+            <input type="text" id="app-min-version-input"
+                   placeholder="1.0.0"
+                   class="number-input" style="width: 140px; font-family: monospace;">
+        </div>
+
+        <!-- Toggle فرض التحديث -->
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">فرض التحديث</div>
+                <div class="text-xs text-plex-muted">
+                    عندما مفعّل → لا يمكن استخدام التطبيق إلا بعد التحديث
+                </div>
+            </div>
+            <div class="toggle-switch" id="app-force-update-toggle" onclick="toggleForceUpdate()"></div>
+        </div>
+
+        <!-- رابط APK -->
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="font-bold mb-2">رابط تنزيل APK</div>
+            <div class="text-xs text-plex-muted mb-3">
+                المسار النسبي (مثال: /updates/MizPlex-v1.0.1.apk)
+            </div>
+            <input type="text" id="app-update-url-input"
+                   dir="ltr"
+                   placeholder="/updates/MizPlex-v1.0.1.apk"
+                   class="text-input"
+                   style="font-family: monospace;">
+        </div>
+
+        <!-- حجم التحديث -->
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">حجم التحديث (MB)</div>
+                <div class="text-xs text-plex-muted">للعرض فقط</div>
+            </div>
+            <input type="number" id="app-update-size-input"
+                   min="0" max="500" value="0"
+                   class="number-input">
+        </div>
+
+        <!-- رسالة التحديث -->
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="font-bold mb-2">رسالة التحديث</div>
+            <div class="text-xs text-plex-muted mb-3">
+                الرسالة التي تظهر للمستخدم في التطبيق
+            </div>
+            <textarea id="app-update-message-input"
+                      rows="3"
+                      placeholder="يرجى تحديث التطبيق للاستمرار"
+                      class="text-input"
+                      style="resize: none;"></textarea>
+        </div>
+
+        <!-- تنبيه عند تفعيل الفرض -->
+        <div id="force-update-warning" class="hidden update-warning mb-4">
+            <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+            <div>
+                <div class="font-bold mb-1">تحذير!</div>
+                <div class="text-xs">
+                    فرض التحديث مفعّل. أي جهاز لديه إصدار أقل من <strong id="warning-min-version">1.0.0</strong>
+                    سيمنع من استخدام التطبيق حتى يحدّث.
+                </div>
+            </div>
+        </div>
+
+        <!-- معلومات -->
+        <div class="update-info">
+            <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+            <div>
+                <div class="font-bold mb-1">كيف يعمل؟</div>
+                <ul class="text-xs space-y-1 list-disc pr-4">
+                    <li>عند فتح التطبيق → يقرأ <code class="text-plex-yellow">/setup.json</code></li>
+                    <li>يقارن <strong>إصدار التطبيق الحالي</strong> مع <strong>الحد الأدنى</strong></li>
+                    <li>إذا كان أقل → يُظهر نافذة إجبارية</li>
+                    <li>عند تفعيل "فرض التحديث" → لا يمكن التجاوز</li>
+                    <li>المسار يُقدَّم تلقائياً من السيرفر عبر <code class="text-plex-yellow">/updates/</code></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- زر حفظ سريع -->
+        <div class="flex justify-end mt-4">
+            <button type="button" onclick="saveUpdateSettings()" id="save-update-btn"
+                    class="bg-plex-yellow text-black font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                حفظ فوري
+            </button>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 🎬 TMDB -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+                <i data-lucide="database" class="w-5 h-5 text-green-400"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold">TMDB</h2>
+                <p class="text-xs text-plex-muted">إعدادات جلب البيانات</p>
+            </div>
+        </div>
+
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="font-bold mb-2">لغة الميتاداتا</div>
+            <div class="text-xs text-plex-muted mb-3">اللغة المستخدمة لجلب البيانات</div>
+            <select data-setting="tmdb_language"
+                    class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-2.5 text-plex-text">
+                <option value="ar">العربية</option>
+                <option value="en-US">English</option>
+            </select>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">عدد الممثلين</div>
+                <div class="text-xs text-plex-muted">أقصى عدد ممثلين لكل وسائط</div>
+            </div>
+            <input type="number" data-setting="tmdb_max_actors"
+                   min="1" max="20" value="8" class="number-input">
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تحميل صور الممثلين</div>
+                <div class="text-xs text-plex-muted">تحميل فوري (أبطأ) أم عند الحاجة (أسرع)</div>
+            </div>
+            <div class="toggle-switch" data-setting="tmdb_download_actor_images" onclick="toggleLocalSetting(this)"></div>
+        </div>
+        
+        <!-- ✅ تمت إضافة هذا القسم الجديد هنا -->
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <div class="font-bold mb-1">فترة الانتظار (Rate Limit)</div>
+                    <div class="text-xs text-plex-muted">تأخير بين الطلبات لمنع الحظر من TMDB (Connection Reset)</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="tmdb-rate-limit-input"
+                           data-setting="tmdb_rate_limit_ms"
+                           min="0" max="5000" value="0" class="number-input">
+                    <span class="text-sm text-plex-muted">ms</span>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="preset-btn" data-value="0" onclick="setRateLimitPreset(0)">بدون تأخير (0ms)</button>
+                <button type="button" class="preset-btn" data-value="250" onclick="setRateLimitPreset(250)">تأخير خفيف (250ms)</button>
+                <button type="button" class="preset-btn" data-value="500" onclick="setRateLimitPreset(500)">تأخير متوسط (500ms)</button>
+                <button type="button" class="preset-btn" data-value="1000" onclick="setRateLimitPreset(1000)">تأخير آمن (1000ms)</button>
+            </div>
+            <p class="text-xs text-plex-muted mt-2">
+                💡 إذا واجهت أخطاء "Connection Reset" أثناء تحديث الكل، اختر "تأخير آمن" أو "متوسط".
+            </p>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 📶 سرعة التنزيل -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                    <i data-lucide="gauge" class="w-5 h-5 text-plex-yellow"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">سرعة التنزيل</h2>
+                    <p class="text-xs text-plex-muted">
+                        تقييد سرعة تنزيل الفيديوهات في تطبيق الأندرويد (KB/s)
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="speed-current mb-5">
+            <div>
+                <div class="text-xs text-plex-muted mb-1">القيمة الحالية</div>
+                <div class="speed-current-value" id="speed-current-value">غير محدود</div>
+            </div>
+            <div class="w-12 h-12 rounded-full bg-plex-yellow/20 flex items-center justify-center">
+                <i data-lucide="download" class="w-6 h-6 text-plex-yellow"></i>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-5">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل حد السرعة</div>
+                <div class="text-xs text-plex-muted">
+                    عندما معطّل → سرعة كاملة بدون قيود
+                </div>
+            </div>
+            <div class="toggle-switch" id="speed-enabled-toggle" onclick="toggleSpeedEnabled()"></div>
+        </div>
+
+        <div class="setting-card p-5 rounded-lg border border-plex-border mb-4">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+                <div>
+                    <div class="font-bold mb-1">الحد الأقصى للسرعة</div>
+                    <div class="text-xs text-plex-muted">
+                        0 = غير محدود • 2500 KB/s = 2.5 MB/s
+                    </div>
+                </div>
+                <div class="speed-input-wrapper">
+                    <input type="number"
+                           id="speed-input"
+                           min="0" max="102400" value="0"
+                           class="speed-input"
+                           oninput="onSpeedInputChange()">
+                    <span class="speed-unit">KB/s</span>
+                </div>
+            </div>
+
+            <div class="text-xs text-plex-muted mb-2">خيارات سريعة:</div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="speed-preset-btn" data-value="0" onclick="setSpeedPreset(0)">غير محدود</button>
+                <button type="button" class="speed-preset-btn" data-value="500" onclick="setSpeedPreset(500)">500 KB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="1000" onclick="setSpeedPreset(1000)">1 MB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="2500" onclick="setSpeedPreset(2500)">2.5 MB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="5000" onclick="setSpeedPreset(5000)">5 MB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="10000" onclick="setSpeedPreset(10000)">10 MB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="25000" onclick="setSpeedPreset(25000)">25 MB/s</button>
+                <button type="button" class="speed-preset-btn" data-value="50000" onclick="setSpeedPreset(50000)">50 MB/s</button>
+            </div>
+        </div>
+
+        <div class="speed-info">
+            <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+            <div>
+                <div class="font-bold mb-1">معلومات مهمة:</div>
+                <ul class="text-xs space-y-1 list-disc pr-4">
+                    <li>الحد يُطبَّق على <strong>تنزيل الفيديوهات (Offline)</strong> فقط</li>
+                    <li>المشاهدة المباشرة (Streaming) <strong>لا تتأثر</strong> بالحد</li>
+                    <li>يمكنك مراقبة السرعة الفعلية في Logcat: <code class="text-plex-yellow">MizPlex.DownloadSpeed</code></li>
+                    <li>الإعدادات تُطبَّق على كل أجهزة الأندرويد المتصلة</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="flex justify-end mt-4">
+            <button type="button" onclick="saveSpeedNow()" id="save-speed-btn"
+                    class="bg-plex-yellow text-black font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                حفظ فوري
+            </button>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 🔔 الإشعارات -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <i data-lucide="bell" class="w-5 h-5 text-plex-yellow"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold">الإشعارات</h2>
+                <p class="text-xs text-plex-muted">إشعارات التطبيقات عند إضافة وسائط جديدة</p>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل الإشعارات</div>
+                <div class="text-xs text-plex-muted">
+                    عند التفعيل، يستقبل التطبيق إشعاراً عند إضافة وسائط جديدة إلى المكتبات
+                </div>
+            </div>
+            <div class="toggle-switch" data-setting="notifications_enabled" onclick="toggleLocalSetting(this)"></div>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 📬 صندوق البريد والبلاغات -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                <i data-lucide="mail" class="w-5 h-5 text-blue-400"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold">صندوق البريد والبلاغات</h2>
+                <p class="text-xs text-plex-muted">التحكم في استقبال الرسائل من التطبيقات</p>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل صندوق البريد (راسلنا)</div>
+                <div class="text-xs text-plex-muted">عند الإيقاف، لن يتمكن المستخدم من إرسال رسائل جديدة</div>
+            </div>
+            <div class="toggle-switch" data-setting="feedback_enabled" onclick="toggleLocalSetting(this)"></div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل البلاغات (أبلغنا)</div>
+                <div class="text-xs text-plex-muted">عند الإيقاف، لن يتمكن المستخدم من إرسال بلاغات جديدة</div>
+            </div>
+            <div class="toggle-switch" data-setting="reports_enabled" onclick="toggleLocalSetting(this)"></div>
+        </div>
+    </section>
+    
+<!-- ============================================================ -->
+<!-- 📱 إشعارات Telegram -->
+<!-- ============================================================ -->
+<section id="telegram-section" class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+    <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+            <i data-lucide="send" class="w-5 h-5 text-blue-400"></i>
+        </div>
+        <div>
+            <h2 class="text-xl font-bold">إشعارات Telegram</h2>
+            <p class="text-xs text-plex-muted">
+                استقبل إشعارات صندوق البريد والبلاغات على Telegram فوراً
+            </p>
+        </div>
+    </div>
+
+    <!-- تنبيه أمني -->
+    <div class="bg-yellow-900/20 border border-yellow-700/50 rounded-lg p-3 mb-5 text-yellow-300 text-xs flex items-start gap-2">
+        <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+        <div>
+            <div class="font-bold mb-1">قبل التفعيل:</div>
+            <ol class="list-decimal pr-4 space-y-1">
+                <li>أنشئ بوت على <code class="text-plex-yellow">@BotFather</code> → احصل على Token</li>
+                <li>أضف البوت لمجموعتك أو أرسل له <code class="text-plex-yellow">/start</code></li>
+                <li>احصل على Chat ID عبر <code class="text-plex-yellow">getUpdates</code></li>
+                <li>الصق القيم أدناه → اضغط "اختبار"</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Toggle التفعيل -->
+    <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+        <div class="flex-1">
+            <div class="font-bold mb-1">تفعيل إشعارات Telegram</div>
+            <div class="text-xs text-plex-muted">عند التفعيل، تُرسل إشعارات فورية</div>
+        </div>
+        <div class="toggle-switch" id="telegram-enabled-toggle" onclick="toggleTelegramEnabled()"></div>
+    </div>
+
+    <!-- Bot Token -->
+    <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+        <div class="flex items-center justify-between mb-2">
+            <label class="font-bold">Bot Token</label>
+            <span class="text-xs text-plex-muted">من @BotFather</span>
+        </div>
+        <input type="password"
+               id="telegram-bot-token-input"
+               dir="ltr"
+               placeholder="8917472286:AAH..."
+               class="text-input w-full"
+               style="font-family: monospace;"
+               onchange="onTelegramTokenChange()">
+        <p class="text-xs text-plex-muted mt-1">
+            💡 يُحفظ في DB — لا يظهر في السجلات
+        </p>
+    </div>
+
+    <!-- Chat ID -->
+    <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+        <div class="flex items-center justify-between mb-2">
+            <label class="font-bold">Chat ID</label>
+            <span class="text-xs text-plex-muted">سالب للمجموعات (-100...)</span>
+        </div>
+        <input type="text"
+               id="telegram-chat-id-input"
+               dir="ltr"
+               placeholder="-1004466350181"
+               class="text-input w-full"
+               style="font-family: monospace;"
+               onchange="onTelegramChatIdChange()">
+    </div>
+
+    <!-- خيارات الإشعارات -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+            <div class="flex-1">
+                <div class="font-bold mb-1">📬 إشعارات البريد</div>
+                <div class="text-xs text-plex-muted">عند رسالة جديدة</div>
+            </div>
+            <div class="toggle-switch" id="telegram-feedback-toggle" onclick="toggleTelegramFeedback()"></div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+            <div class="flex-1">
+                <div class="font-bold mb-1">🚩 إشعارات البلاغات</div>
+                <div class="text-xs text-plex-muted">عند بلاغ جديد</div>
+            </div>
+            <div class="toggle-switch" id="telegram-reports-toggle" onclick="toggleTelegramReports()"></div>
+        </div>
+
+    </div>
+
+    <!-- فقط العاجل -->
+    <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-5">
+        <div class="flex-1">
+            <div class="font-bold mb-1">🔥 فقط العاجل</div>
+            <div class="text-xs text-plex-muted">
+                إرسال فقط الأولويات <code class="text-plex-yellow">priority=2</code>
+            </div>
+        </div>
+        <div class="toggle-switch" id="telegram-urgent-toggle" onclick="toggleTelegramUrgent()"></div>
+    </div>
+
+    <!-- الحالة والإجراءات -->
+    <div class="bg-plex-bg rounded-xl p-4 mb-4">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-plex-muted">حالة الاتصال:</span>
+            <span id="telegram-status-badge" class="text-xs px-2 py-1 rounded-full bg-plex-hover">
+                — غير مفعّل
+            </span>
+        </div>
+        <div id="telegram-bot-info" class="text-xs text-plex-muted"></div>
+    </div>
+
+    <!-- أزرار -->
+    <div class="flex flex-wrap gap-3">
+        <button type="button"
+                onclick="saveTelegramSettings()"
+                id="telegram-save-btn"
+                class="bg-plex-yellow text-black font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            حفظ
+        </button>
+
+        <button type="button"
+                onclick="testTelegram()"
+                id="telegram-test-btn"
+                class="bg-blue-600 text-white font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-blue-500 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            اختبار الإرسال
+        </button>
+
+        <button type="button"
+                onclick="loadTelegramInfo()"
+                class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            تحديث الحالة
+        </button>
+    </div>
+
+</section>
+
+
+
+    <!-- ============================================================ -->
+    <!-- 🤖 AI Agent — TMDB Title Resolution -->
+    <!-- ============================================================ -->
+    <section id="ai-section" class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/10 flex items-center justify-center border border-purple-500/20">
+                    <i data-lucide="brain-circuit" class="w-5 h-5 text-purple-400"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        عميل AI
+                        <span class="text-xs font-normal text-plex-muted bg-plex-hover px-2 py-0.5 rounded">جديد</span>
+                    </h2>
+                    <p class="text-xs text-plex-muted">
+                        يحوّل الأسماء العربية إلى TMDB ID تلقائياً — أسرع وأدق
+                    </p>
+                </div>
+            </div>
+
+            <div id="ai-status-badge" class="ai-status-badge ai-status-disabled">
+                <i data-lucide="circle" class="w-3 h-3"></i>
+                <span id="ai-status-text">— غير مفعّل</span>
+            </div>
+        </div>
+
+        <div class="ai-info-box mb-5">
+            <i data-lucide="sparkles" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+            <div>
+                <div class="font-bold mb-1">كيف يعمل؟</div>
+                <ul class="text-xs space-y-1 list-disc pr-4">
+                    <li>عند فحص مكتبة، يُرسل <strong>اسم العمل + نوعه</strong> إلى AI</li>
+                    <li>AI يعرف أن <code class="text-plex-yellow">"الليث الابيض"</code> = <code class="text-plex-yellow">Kimba the White Lion (TMDB 8853)</code></li>
+                    <li>ثم يجلب السيرفر البيانات من TMDB بـ ID مباشرة (أسرع 10×)</li>
+                    <li>النتائج تُحفظ في cache — لن تُسأل مرة أخرى</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-5">
+            <div class="flex-1">
+                <div class="font-bold mb-1">تفعيل عميل AI</div>
+                <div class="text-xs text-plex-muted">
+                    عند التفعيل → يُستخدم AI في المسح التلقائي والبحث اليدوي
+                </div>
+            </div>
+            <div class="toggle-switch" id="ai-enabled-toggle" onclick="toggleAiEnabled()"></div>
+        </div>
+
+        <div class="mb-5">
+            <div class="flex items-center justify-between mb-3">
+                <label class="font-bold text-sm">مزوّد AI</label>
+                <span id="ai-provider-hint" class="text-xs text-plex-muted">
+                    اختر المزوّد المناسب
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="ai-provider-card" data-provider="gemini" onclick="selectAiProvider('gemini')">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+                        </div>
+                        <div class="font-bold text-sm">Google Gemini</div>
+                    </div>
+                    <div class="text-xs text-plex-muted space-y-0.5">
+                        <div>✅ <strong class="text-green-400">مجاني</strong> — 1500 طلب/يوم</div>
+                        <div>⚡ سريع — 1-2 ثانية</div>
+                        <div>🎯 دقة 92% للأسماء العربية</div>
+                    </div>
+                </div>
+
+                <div class="ai-provider-card" data-provider="deepseek" onclick="selectAiProvider('deepseek')">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
+                            <i data-lucide="waves" class="w-4 h-4 text-cyan-400"></i>
+                        </div>
+                        <div class="font-bold text-sm">DeepSeek</div>
+                    </div>
+                    <div class="text-xs text-plex-muted space-y-0.5">
+                        <div>💰 <strong class="text-yellow-400">رخيص جداً</strong> ($0.14/M)</div>
+                        <div>⚡ سريع — 2-3 ثوان</div>
+                        <div>🎯 دقة 90% للأسماء العربية</div>
+                    </div>
+                </div>
+
+                <div class="ai-provider-card" data-provider="openai" onclick="selectAiProvider('openai')">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                            <i data-lucide="bot" class="w-4 h-4 text-green-400"></i>
+                        </div>
+                        <div class="font-bold text-sm">OpenAI</div>
+                    </div>
+                    <div class="text-xs text-plex-muted space-y-0.5">
+                        <div>💎 <strong class="text-red-400">الأدق</strong> — 95%</div>
+                        <div>💰 مدفوع ($0.15/M)</div>
+                        <div>⚡ سريع — 1-2 ثانية</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="setting-card p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex items-center justify-between mb-2">
+                <label class="font-bold">مفتاح API</label>
+                <span id="ai-signup-link" class="text-xs"></span>
+            </div>
+
+            <div class="relative">
+                <input type="password"
+                       id="ai-api-key-input"
+                       dir="ltr"
+                       placeholder="AIza..."
+                       class="text-input w-full pr-12"
+                       style="font-family: monospace;"
+                       onchange="onAiKeyChange()">
+                <button type="button"
+                        onclick="toggleAiKeyVisibility()"
+                        class="absolute top-1/2 left-2 transform -translate-y-1/2 p-2 rounded hover:bg-plex-hover text-plex-muted">
+                    <i data-lucide="eye" id="ai-key-eye" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-plex-muted mt-2">
+                💡 يُحفظ في DB بأمان — لا يظهر في السجلات
+            </p>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">النموذج (اختياري)</div>
+                <div class="text-xs text-plex-muted">
+                    اتركه فارغاً لاستخدام الافتراضي
+                    (<span id="ai-default-model" class="font-mono text-plex-yellow">gemini-1.5-flash</span>)
+                </div>
+            </div>
+            <input type="text"
+                   id="ai-model-input"
+                   dir="ltr"
+                   placeholder="auto"
+                   class="number-input"
+                   style="width: 200px; font-family: monospace; font-size: 12px;"
+                   onchange="onAiModelChange()">
+        </div>
+
+        <div class="border-t border-plex-border pt-5 mb-5">
+            <h3 class="font-bold text-sm mb-4 flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-plex-yellow"></i>
+                إعدادات متقدمة
+            </h3>
+
+            <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-3">
+                <div class="flex-1">
+                    <div class="font-bold mb-1">الحد الأدنى للثقة</div>
+                    <div class="text-xs text-plex-muted">
+                        رفض الإجابات الأقل من هذه النسبة (0.0 - 1.0)
+                    </div>
+                </div>
+                <input type="number"
+                       id="ai-min-confidence-input"
+                       min="0" max="1" step="0.05" value="0.75"
+                       class="number-input"
+                       onchange="onAiMinConfChange()">
+            </div>
+
+            <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-3">
+                <div class="flex-1">
+                    <div class="font-bold mb-1">الحد اليومي للطلبات</div>
+                    <div class="text-xs text-plex-muted">
+                        حماية من تجاوز الحد المجاني
+                    </div>
+                </div>
+                <input type="number"
+                       id="ai-daily-limit-input"
+                       min="10" max="100000" value="1400"
+                       class="number-input"
+                       onchange="onAiDailyLimitChange()">
+            </div>
+
+            <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-3">
+                <div class="flex-1">
+                    <div class="font-bold mb-1">مهلة الاستدعاء</div>
+                    <div class="text-xs text-plex-muted">
+                        أقصى وقت انتظار لرد AI (بالثواني)
+                    </div>
+                </div>
+                <input type="number"
+                       id="ai-timeout-input"
+                       min="5" max="120" value="30"
+                       class="number-input"
+                       onchange="onAiTimeoutChange()">
+            </div>
+
+            <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-3">
+                <div class="flex-1">
+                    <div class="font-bold mb-1">حفظ النتائج (Cache)</div>
+                    <div class="text-xs text-plex-muted">
+                        تخزين النتائج لتجنب إعادة السؤال (أسرع بكثير)
+                    </div>
+                </div>
+                <div class="toggle-switch" id="ai-cache-toggle" onclick="toggleAiCache()"></div>
+            </div>
+
+            <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+                <div class="flex-1">
+                    <div class="font-bold mb-1">Fallback للبحث التقليدي</div>
+                    <div class="text-xs text-plex-muted">
+                        عند فشل AI → جرّب البحث العادي كشبكة أمان
+                    </div>
+                </div>
+                <div class="toggle-switch" id="ai-fallback-toggle" onclick="toggleAiFallback()"></div>
+            </div>
+        </div>
+
+        <div class="border-t border-plex-border pt-5 mb-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 text-plex-yellow"></i>
+                    الإحصائيات
+                </h3>
+                <button type="button" onclick="loadAiStats()"
+                        class="text-xs text-plex-muted hover:text-plex-yellow transition flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    تحديث
+                </button>
+            </div>
+
+            <div class="ai-stats-grid mb-4">
+                <div class="ai-stat-box">
+                    <div class="ai-stat-value" id="ai-stat-today-requests">0</div>
+                    <div class="ai-stat-label">طلبات اليوم</div>
+                </div>
+                <div class="ai-stat-box">
+                    <div class="ai-stat-value" id="ai-stat-today-success" style="color: #10b981;">0</div>
+                    <div class="ai-stat-label">نجاح</div>
+                </div>
+                <div class="ai-stat-box">
+                    <div class="ai-stat-value" id="ai-stat-today-failed" style="color: #ef4444;">0</div>
+                    <div class="ai-stat-label">فشل</div>
+                </div>
+                <div class="ai-stat-box">
+                    <div class="ai-stat-value" id="ai-stat-cached">0</div>
+                    <div class="ai-stat-label">Cache</div>
+                </div>
+                <div class="ai-stat-box">
+                    <div class="ai-stat-value" id="ai-stat-cache-hits" style="color: #3b82f6;">0</div>
+                    <div class="ai-stat-label">Cache Hits</div>
+                </div>
+            </div>
+
+            <div class="text-xs text-plex-muted flex items-center justify-between">
+                <span>المتبقي اليوم: <span id="ai-stat-remaining" class="text-plex-yellow font-bold">0</span></span>
+                <span>الحد: <span id="ai-stat-limit" class="font-mono">1400</span></span>
+            </div>
+        </div>
+
+        <div class="border-t border-plex-border pt-5 mb-5">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-plex-yellow"></i>
+                    Cache الأسماء المُترجمة
+                    <span id="ai-cache-count-badge" class="text-xs font-normal text-plex-muted bg-plex-hover px-2 py-0.5 rounded">0</span>
+                </h3>
+
+                <div class="flex items-center gap-2">
+                    <input type="text"
+                           id="ai-cache-search"
+                           placeholder="ابحث..."
+                           class="bg-plex-hover border border-plex-border rounded-lg px-3 py-1.5 text-xs text-plex-text"
+                           style="width: 150px;"
+                           oninput="filterAiCache(this.value)">
+                    <button type="button" onclick="loadAiCache()"
+                            class="token-action-btn" title="تحديث">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    </button>
+                    <button type="button" onclick="clearFailedCache()"
+                            class="token-action-btn" title="حذف الفاشلة">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                    <button type="button" onclick="clearAllCache()"
+                            class="token-action-btn danger" title="مسح الكل">
+                        <i data-lucide="x-circle" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="ai-cache-loading" class="py-8 text-center hidden">
+                <div class="spinner spinner-sm mx-auto mb-2"></div>
+                <p class="text-xs text-plex-muted">جاري التحميل...</p>
+            </div>
+
+            <div id="ai-cache-empty" class="py-8 text-center">
+                <div class="text-3xl opacity-40 mb-2">📭</div>
+                <p class="text-xs text-plex-muted">لا توجد نتائج محفوظة بعد</p>
+            </div>
+
+            <div id="ai-cache-table-wrapper" class="hidden overflow-x-auto max-h-96 overflow-y-auto">
+                <table class="ai-cache-table">
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>الاسم الإنجليزي</th>
+                            <th style="width: 80px;">TMDB ID</th>
+                            <th style="width: 70px;">الثقة</th>
+                            <th style="width: 60px;">Hits</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="ai-cache-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="border-t border-plex-border pt-5 flex flex-wrap gap-3">
+            <button type="button"
+                    onclick="saveAiSettings()"
+                    id="ai-save-btn"
+                    class="bg-plex-yellow text-black font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                حفظ إعدادات AI
+            </button>
+
+            <button type="button"
+                    onclick="testAiConnection()"
+                    id="ai-test-btn"
+                    class="bg-gradient-to-br from-purple-600 to-purple-500 text-white font-bold px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:from-purple-500 hover:to-purple-400 transition">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                اختبار الاتصال
+            </button>
+
+            <button type="button"
+                    onclick="loadAiSettings()"
+                    class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-5 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                تحديث
+            </button>
+        </div>
+
+    </section>
+
+<!-- 🔑 API Tokens -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                    <i data-lucide="key" class="w-5 h-5 text-plex-yellow"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">API Tokens</h2>
+                    <p class="text-xs text-plex-muted">للتطبيقات الخارجية (Android، Web، Scripts)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="setup-url-box mb-5">
+            <div class="w-12 h-12 rounded-lg bg-plex-yellow/20 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="globe" class="w-6 h-6 text-plex-yellow"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-xs text-plex-muted mb-1">رابط Discovery (للتطبيقات):</div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="setup-url-input" readonly dir="ltr"
+                           class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-plex-yellow truncate">
+                    <button onclick="copySetupUrl()"
+                            class="token-action-btn" title="نسخ">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 mb-5">
+            <button onclick="openCreateTokenModal()"
+                    class="bg-plex-yellow text-black font-bold px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 hover:bg-plex-yellow-hover transition">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                إنشاء Token جديد
+            </button>
+            <button onclick="revokeAllTokens()"
+                    class="bg-red-900/30 border border-red-700/50 hover:bg-red-900/50 text-red-400 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="shield-off" class="w-4 h-4"></i>
+                إلغاء كل Tokens
+            </button>
+            <button onclick="loadTokens()"
+                    class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                تحديث
+            </button>
+        </div>
+
+        <div id="tokens-list" class="space-y-3">
+            <div class="text-center py-8 text-plex-muted">
+                <div class="spinner spinner-sm mx-auto mb-2"></div>
+                <p class="text-sm">جاري التحميل...</p>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 🎨 الواجهة -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6 mb-6">
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                <i data-lucide="palette" class="w-5 h-5 text-purple-400"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold">الواجهة</h2>
+                <p class="text-xs text-plex-muted">تحكّم في العرض</p>
+            </div>
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border mb-4">
+            <div class="flex-1">
+                <div class="font-bold mb-1">Recently Added</div>
+                <div class="text-xs text-plex-muted">عدد العناصر في الرئيسية</div>
+            </div>
+            <input type="number" data-setting="recently_added_limit"
+                   min="1" max="50" value="10" class="number-input">
+        </div>
+
+        <div class="setting-card flex items-center justify-between p-4 rounded-lg border border-plex-border">
+            <div class="flex-1">
+                <div class="font-bold mb-1">عناصر لكل صفحة</div>
+                <div class="text-xs text-plex-muted">في المكتبة</div>
+            </div>
+            <input type="number" data-setting="items_per_page"
+                   min="10" max="200" value="60" class="number-input">
+        </div>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 🔧 الإجراءات -->
+    <!-- ============================================================ -->
+    <section class="bg-plex-card border border-plex-border rounded-2xl p-6">
+
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                <i data-lucide="wrench" class="w-5 h-5 text-orange-400"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold">إجراءات</h2>
+                <p class="text-xs text-plex-muted">صيانة وتنظيف</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="reloadSettings()"
+                    class="bg-plex-hover border border-plex-border hover:border-plex-yellow/50 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                إعادة تحميل الإعدادات
+            </button>
+            <button type="button" onclick="resetAllSettings()"
+                    class="bg-red-900/30 border border-red-700/50 hover:bg-red-900/50 text-red-400 px-4 py-2.5 rounded-lg text-sm flex items-center gap-2 transition">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                إعادة الكل للافتراضي
+            </button>
+        </div>
+
+    </section>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- شريط الحفظ السفلي -->
+<!-- ============================================================ -->
+<div id="save-bar" class="save-bar">
+    <div class="save-bar-message">
+        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        <span id="changes-count">لديك تغييرات غير محفوظة</span>
+    </div>
+    <div class="flex items-center gap-3">
+        <button type="button" class="btn-discard" onclick="discardChanges()">
+            <i data-lucide="x" class="w-4 h-4"></i>
+            <span>إلغاء</span>
+        </button>
+        <button type="button" class="btn-save" id="save-btn" onclick="saveAllSettings()">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>حفظ الإعدادات</span>
+        </button>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Modal: إنشاء Token -->
+<!-- ============================================================ -->
+<div id="create-token-modal" class="modal-backdrop" onclick="closeCreateTokenModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+
+        <div class="flex items-center justify-between p-5 border-b border-plex-border">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                    <i data-lucide="key" class="w-5 h-5 text-plex-yellow"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold">إنشاء Token جديد</h3>
+                    <p class="text-xs text-plex-muted">لتطبيق أو خدمة جديدة</p>
+                </div>
+            </div>
+            <button onclick="closeCreateTokenModal()"
+                    class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <div>
+                <label class="block text-sm font-bold mb-2">اسم Token</label>
+                <input type="text" id="new-token-name"
+                       placeholder="مثال: MizPlex Android"
+                       class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-2.5 text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-bold mb-2">وصف (اختياري)</label>
+                <input type="text" id="new-token-desc"
+                       placeholder="مثال: للتطبيق على Samsung S24"
+                       class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-2.5 text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none">
+            </div>
+        </div>
+
+        <div class="p-5 border-t border-plex-border flex items-center gap-3">
+            <button onclick="createToken()" id="create-token-btn"
+                    class="flex-1 bg-plex-yellow text-black font-bold py-2.5 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-5 h-5"></i>
+                إنشاء
+            </button>
+            <button onclick="closeCreateTokenModal()"
+                    class="px-5 py-2.5 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                إلغاء
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Modal: عرض Token -->
+<!-- ============================================================ -->
+<div id="show-token-modal" class="modal-backdrop" onclick="closeShowTokenModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+
+        <div class="p-5 border-b border-plex-border">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold">تم إنشاء Token</h3>
+                    <p class="text-xs text-plex-muted">انسخه الآن — لن يظهر كاملاً مرة أخرى</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-5">
+            <div class="bg-yellow-900/20 border border-yellow-700/50 rounded-lg p-3 mb-4 text-yellow-300 text-xs flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                <span>تأكد من نسخ Token — لن يظهر كاملاً مرة أخرى</span>
+            </div>
+
+            <div class="token-value" onclick="copyFullToken()" id="full-token-display">
+                mzp_xxxxxxxxxxxxx
+            </div>
+        </div>
+
+        <div class="p-5 border-t border-plex-border flex items-center gap-3">
+            <button onclick="copyFullToken()"
+                    class="flex-1 bg-plex-yellow text-black font-bold py-2.5 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                <i data-lucide="copy" class="w-5 h-5"></i>
+                نسخ Token
+            </button>
+            <button onclick="closeShowTokenModal()"
+                    class="px-5 py-2.5 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                إغلاق
+            </button>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+
+<script>
+// ============================================================
+// إعدادات المراقبة / TMDB / الإشعارات / الواجهة
+// ============================================================
+
+let originalSettings = {};
+let pendingSettings = {};
+let hasChanges = false;
+
+// سرعة التنزيل
+
+
+// البث المباشر
+let liveTvState = {
+    enabled: false,
+    api_url: "",
+    base_url: "",
+    original: {},
+};
+
+
+// ============================================================
+// 📱 Telegram — الإعدادات
+// ============================================================
+
+let telegramState = {
+    enabled: false,
+    bot_token: "",
+    chat_id: "",
+    notify_feedback: true,
+    notify_reports: true,
+    notify_urgent_only: false,
+    original: {},
+};
+
+function loadTelegramSettings() {
+    const s = pendingSettings;
+    telegramState.enabled = s["telegram_enabled"] === "true";
+    telegramState.bot_token = s["telegram_bot_token"] || "";
+    telegramState.chat_id = s["telegram_chat_id"] || "";
+    telegramState.notify_feedback = s["telegram_notify_feedback"] !== "false";
+    telegramState.notify_reports = s["telegram_notify_reports"] !== "false";
+    telegramState.notify_urgent_only = s["telegram_notify_urgent_only"] === "true";
+
+    telegramState.original = { ...telegramState };
+
+    applyTelegramToUI();
+}
+
+function applyTelegramToUI() {
+    const toggleEnabled = document.getElementById('telegram-enabled-toggle');
+    if (toggleEnabled) toggleEnabled.classList.toggle('active', telegramState.enabled);
+
+    const toggleFeedback = document.getElementById('telegram-feedback-toggle');
+    if (toggleFeedback) toggleFeedback.classList.toggle('active', telegramState.notify_feedback);
+
+    const toggleReports = document.getElementById('telegram-reports-toggle');
+    if (toggleReports) toggleReports.classList.toggle('active', telegramState.notify_reports);
+
+    const toggleUrgent = document.getElementById('telegram-urgent-toggle');
+    if (toggleUrgent) toggleUrgent.classList.toggle('active', telegramState.notify_urgent_only);
+
+    const tokenInput = document.getElementById('telegram-bot-token-input');
+    if (tokenInput) tokenInput.value = telegramState.bot_token;
+
+    const chatInput = document.getElementById('telegram-chat-id-input');
+    if (chatInput) chatInput.value = telegramState.chat_id;
+
+    updateTelegramStatus();
+}
+
+function updateTelegramStatus() {
+    const badge = document.getElementById('telegram-status-badge');
+    if (!badge) return;
+
+    if (!telegramState.enabled) {
+        badge.textContent = "⚪ غير مفعّل";
+        badge.className = "text-xs px-2 py-1 rounded-full bg-plex-hover";
+    } else if (!telegramState.bot_token || !telegramState.chat_id) {
+        badge.textContent = "⚠️ ناقص بيانات";
+        badge.className = "text-xs px-2 py-1 rounded-full bg-yellow-900/30 text-yellow-400";
+    } else {
+        badge.textContent = "🟢 مفعّل";
+        badge.className = "text-xs px-2 py-1 rounded-full bg-green-900/30 text-green-400";
+    }
+}
+
+function toggleTelegramEnabled() {
+    telegramState.enabled = !telegramState.enabled;
+    applyTelegramToUI();
+    syncTelegramToSettings();
+}
+
+function toggleTelegramFeedback() {
+    telegramState.notify_feedback = !telegramState.notify_feedback;
+    applyTelegramToUI();
+    syncTelegramToSettings();
+}
+
+function toggleTelegramReports() {
+    telegramState.notify_reports = !telegramState.notify_reports;
+    applyTelegramToUI();
+    syncTelegramToSettings();
+}
+
+function toggleTelegramUrgent() {
+    telegramState.notify_urgent_only = !telegramState.notify_urgent_only;
+    applyTelegramToUI();
+    syncTelegramToSettings();
+}
+
+function onTelegramTokenChange() {
+    const input = document.getElementById('telegram-bot-token-input');
+    telegramState.bot_token = input ? input.value.trim() : "";
+    updateTelegramStatus();
+    syncTelegramToSettings();
+}
+
+function onTelegramChatIdChange() {
+    const input = document.getElementById('telegram-chat-id-input');
+    telegramState.chat_id = input ? input.value.trim() : "";
+    updateTelegramStatus();
+    syncTelegramToSettings();
+}
+
+function syncTelegramToSettings() {
+    pendingSettings["telegram_enabled"] = telegramState.enabled ? "true" : "false";
+    pendingSettings["telegram_bot_token"] = telegramState.bot_token;
+    pendingSettings["telegram_chat_id"] = telegramState.chat_id;
+    pendingSettings["telegram_notify_feedback"] = telegramState.notify_feedback ? "true" : "false";
+    pendingSettings["telegram_notify_reports"] = telegramState.notify_reports ? "true" : "false";
+    pendingSettings["telegram_notify_urgent_only"] = telegramState.notify_urgent_only ? "true" : "false";
+
+    if (typeof markChanged === 'function') markChanged();
+}
+
+async function saveTelegramSettings() {
+    const btn = document.getElementById('telegram-save-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> جاري الحفظ...';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        const data = await apiFetch('/api/settings', {
+            method: 'PUT',
+            body: {
+                telegram_enabled: telegramState.enabled ? "true" : "false",
+                telegram_bot_token: telegramState.bot_token,
+                telegram_chat_id: telegramState.chat_id,
+                telegram_notify_feedback: telegramState.notify_feedback ? "true" : "false",
+                telegram_notify_reports: telegramState.notify_reports ? "true" : "false",
+                telegram_notify_urgent_only: telegramState.notify_urgent_only ? "true" : "false",
+            },
+        });
+
+        if (data.success) {
+            showToast('تم حفظ إعدادات Telegram', 'success', '📱', 2000);
+        } else {
+            showToast(data.error || 'فشل الحفظ', 'error');
+        }
+    } catch (err) {
+        showToast('فشل الاتصال بالسيرفر', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> حفظ';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+async function testTelegram() {
+    const btn = document.getElementById('telegram-test-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> يرسل...';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        // احفظ أولاً ثم اختبر
+        await saveTelegramSettings();
+
+        const data = await apiFetch('/api/settings/telegram/test', {
+            method: 'POST',
+        });
+
+        if (data.success) {
+            showToast('✅ وصلت الرسالة! تحقق من Telegram', 'success', '📱', 3000);
+        } else {
+            showToast(data.error || 'فشل الإرسال', 'error', null, 4000);
+        }
+    } catch (err) {
+        showToast('فشل الاتصال', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> اختبار الإرسال';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+async function loadTelegramInfo() {
+    try {
+        const data = await apiFetch('/api/settings/telegram/info');
+        const infoEl = document.getElementById('telegram-bot-info');
+        if (!infoEl) return;
+
+        if (data.success && data.bot) {
+            infoEl.innerHTML = `🤖 <strong>@${data.bot.username}</strong> — ${data.bot.first_name}`;
+        } else {
+            infoEl.textContent = '⚠️ البوت غير متصل';
+        }
+    } catch (err) {
+        // silent
+    }
+}
+
+// ربط بالتهيئة الرئيسية
+const _originalLoadSettings = window.loadSettings;
+if (typeof loadSettings === 'function') {
+    const originalLoadSettings = loadSettings;
+    window.loadSettings = async function() {
+        await originalLoadSettings();
+        loadTelegramSettings();
+        loadTelegramInfo();
+    };
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        if (typeof pendingSettings !== 'undefined' && Object.keys(pendingSettings).length > 0) {
+            loadTelegramSettings();
+            loadTelegramInfo();
+        }
+    }, 1000);
+});
+
+
+// 🆕 التحديث الإجباري
+let updateState = {
+    latest_version: "1.0.0",
+    min_version: "1.0.0",
+    force_update: false,
+    update_url: "",
+    update_message: "يرجى تحديث التطبيق للاستمرار",
+    size_mb: "0",
+};
+
+
+// ============================================================
+// تحميل الإعدادات
+// ============================================================
+async function loadSettings() {
+    try {
+        const data = await apiFetch('/api/settings');
+        if (!data.success) {
+            showError(data.error || 'فشل التحميل');
+            return;
+        }
+        originalSettings = { ...data.settings };
+        pendingSettings = { ...data.settings };
+        hasChanges = false;
+        applySettingsToUI();
+        updateSaveBar();
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال');
+    }
+}
+
+
+function applySettingsToUI() {
+    document.querySelectorAll('.toggle-switch').forEach(el => {
+        const key = el.dataset.setting;
+        if (!key) return;
+        const value = pendingSettings[key];
+        if (value === 'true' || value === '1' || value === true) {
+            el.classList.add('active');
+        } else {
+            el.classList.remove('active');
+        }
+    });
+
+    document.querySelectorAll('[data-setting]').forEach(el => {
+        if (el.classList.contains('toggle-switch')) return;
+        const key = el.dataset.setting;
+        const value = pendingSettings[key];
+        if (value !== undefined) el.value = value;
+    });
+
+    const interval = pendingSettings['monitor_interval_minutes'];
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === String(interval));
+    });
+
+    updateMonitorBadge(pendingSettings['monitor_enabled'] === 'true');
+}
+
+
+function toggleLocalSetting(el) {
+    const key = el.dataset.setting;
+    if (!key) return;
+    const isActive = el.classList.toggle('active');
+    pendingSettings[key] = isActive ? 'true' : 'false';
+    markChanged();
+    if (key === 'monitor_enabled') updateMonitorBadge(isActive);
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-setting]').forEach(el => {
+        if (el.classList.contains('toggle-switch')) return;
+        el.addEventListener('change', () => {
+            const key = el.dataset.setting;
+            if (!key) return;
+            pendingSettings[key] = el.value;
+            markChanged();
+            if (key === 'monitor_interval_minutes') {
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.value === String(el.value));
+                });
+            }
+        });
+    });
+});
+
+
+function setIntervalPreset(value) {
+    const input = document.getElementById('monitor-interval-input');
+    if (input) {
+        input.value = value;
+        pendingSettings['monitor_interval_minutes'] = String(value);
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.value === String(value));
+        });
+        markChanged();
+    }
+}
+
+// ✅ الدالة الجديدة لفترة الانتظار
+function setRateLimitPreset(value) {
+    const input = document.getElementById('tmdb-rate-limit-input');
+    if (input) {
+        input.value = value;
+        pendingSettings['tmdb_rate_limit_ms'] = String(value);
+        // تحديث حالة الأزرار في هذا القسم فقط
+        const parent = input.closest('.setting-card');
+        parent.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.value === String(value));
+        });
+        markChanged();
+    }
+}
+
+
+function markChanged() {
+    hasChanges = false;
+    const allKeys = new Set([...Object.keys(originalSettings), ...Object.keys(pendingSettings)]);
+    for (const key of allKeys) {
+        if (String(originalSettings[key] || '') !== String(pendingSettings[key] || '')) {
+            hasChanges = true;
+            break;
+        }
+    }
+    updateSaveBar();
+}
+
+
+function updateSaveBar() {
+    const bar = document.getElementById('save-bar');
+    const banner = document.getElementById('unsaved-banner');
+    const countEl = document.getElementById('changes-count');
+    if (!bar) return;
+
+    if (hasChanges) {
+        bar.classList.add('visible');
+        if (banner) banner.classList.remove('hidden');
+
+        let count = 0;
+        const allKeys = new Set([...Object.keys(originalSettings), ...Object.keys(pendingSettings)]);
+        for (const key of allKeys) {
+            if (String(originalSettings[key] || '') !== String(pendingSettings[key] || '')) count++;
+        }
+        if (countEl) countEl.textContent = `${count} تغيير${count > 1 ? 'ات' : ''} غير محفوظة`;
+    } else {
+        bar.classList.remove('visible');
+        if (banner) banner.classList.add('hidden');
+    }
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+async function saveAllSettings() {
+    if (!hasChanges) {
+        showToast('لا توجد تغييرات', 'info', null, 2000);
+        return;
+    }
+
+    const btn = document.getElementById('save-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري الحفظ...</span>';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        const changes = {};
+        const allKeys = new Set([...Object.keys(originalSettings), ...Object.keys(pendingSettings)]);
+        for (const key of allKeys) {
+            if (String(originalSettings[key] || '') !== String(pendingSettings[key] || '')) {
+                changes[key] = pendingSettings[key];
+            }
+        }
+
+        const data = await apiFetch('/api/settings', {
+            method: 'PUT',
+            body: changes,
+        });
+
+        if (data.success) {
+            showToast(`تم حفظ ${data.updated.length} إعداد`, 'success', '💾 محفوظ', 3000);
+            originalSettings = { ...data.settings };
+            pendingSettings = { ...data.settings };
+            hasChanges = false;
+            updateSaveBar();
+            setTimeout(() => refreshMonitorStatus(), 500);
+        } else {
+            showError(data.error || 'فشل الحفظ');
+        }
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>حفظ الإعدادات</span>';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+function discardChanges() {
+    if (!confirm('إلغاء كل التغييرات غير المحفوظة؟')) return;
+    pendingSettings = { ...originalSettings };
+    hasChanges = false;
+    applySettingsToUI();
+    updateSaveBar();
+    showToast('تم إلغاء التغييرات', 'info', null, 2000);
+}
+
+
+async function refreshMonitorStatus() {
+    try {
+        const data = await apiFetch('/api/settings/monitor');
+        if (!data.success) return;
+        updateMonitorBadge(data.enabled);
+
+        const stats = data.stats || {};
+        document.getElementById('info-libraries').textContent = stats.libraries_count || 0;
+        document.getElementById('info-total-size').textContent = (stats.total_size_gb || 0) + ' GB';
+        document.getElementById('info-total-files').textContent = (stats.total_files || 0).toLocaleString('ar-EG');
+
+        const nextSeconds = data.scheduler?.jobs?.find(j => j.id === 'monitor_job')?.next_run_in_seconds;
+        document.getElementById('info-next-check').textContent = nextSeconds ? formatDuration(nextSeconds) : '—';
+    } catch (err) { /* silent */ }
+}
+
+
+function updateMonitorBadge(isActive) {
+    const badge = document.getElementById('monitor-status-badge');
+    const text = document.getElementById('monitor-status-text');
+    if (!badge || !text) return;
+    if (isActive) {
+        badge.className = 'monitor-status status-active';
+        text.textContent = 'مفعّلة';
+    } else {
+        badge.className = 'monitor-status status-inactive';
+        text.textContent = 'غير مفعّلة';
+    }
+}
+
+
+function formatDuration(seconds) {
+    if (seconds < 60) return `${seconds}ث`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}د`;
+    return `${Math.floor(seconds / 3600)}س ${Math.floor((seconds % 3600) / 60)}د`;
+}
+
+
+async function runMonitorNow() {
+    if (!confirm('تشغيل فحص المراقبة الآن؟')) return;
+    try {
+        const data = await apiFetch('/api/settings/monitor/run', { method: 'POST' });
+        if (data.success) {
+            showToast('بدأ الفحص', 'success', null, 3000);
+            if (typeof refreshTaskSummary === 'function') setTimeout(refreshTaskSummary, 500);
+        } else { showError(data.error); }
+    } catch (err) { showError(err.message); }
+}
+
+
+async function restartMonitor() {
+    try {
+        const data = await apiFetch('/api/settings/monitor/restart', { method: 'POST' });
+        if (data.success) {
+            showToast('تمت إعادة الجدولة', 'success', null, 2000);
+            setTimeout(() => refreshMonitorStatus(), 500);
+        } else { showError(data.error); }
+    } catch (err) { showError(err.message); }
+}
+
+
+async function reloadSettings() {
+    if (hasChanges && !confirm('لديك تغييرات غير محفوظة. تجاهلها؟')) return;
+    try {
+        const data = await apiFetch('/api/settings/reload', { method: 'POST' });
+        if (data.success) {
+            originalSettings = { ...data.settings };
+            pendingSettings = { ...data.settings };
+            hasChanges = false;
+            applySettingsToUI();
+            updateSaveBar();
+            showToast('تم إعادة التحميل', 'success', null, 2000);
+        }
+    } catch (err) { showError(err.message); }
+}
+
+
+async function resetAllSettings() {
+    if (!confirm('إعادة كل الإعدادات للافتراضي؟')) return;
+    try {
+        const data = await apiFetch('/api/settings/reset', { method: 'POST', body: {} });
+        if (data.success) {
+            originalSettings = { ...data.settings };
+            pendingSettings = { ...data.settings };
+            hasChanges = false;
+            applySettingsToUI();
+            updateSaveBar();
+            showToast('تمت الإعادة', 'success', null, 2000);
+            setTimeout(() => {
+                refreshMonitorStatus();
+                loadSpeedSettings();
+                loadLiveTvSettings();
+                loadUpdateSettings();
+            }, 500);
+        }
+    } catch (err) { showError(err.message); }
+}
+
+
+function showError(message) {
+    const el = document.getElementById('settings-error');
+    const text = document.getElementById('settings-error-text');
+    if (el && text) {
+        text.textContent = message;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+}
+
+
+// ============================================================
+// 📶 سرعة التنزيل — ✅ v2.0 (KB/s)
+// ============================================================
+
+let speedState = {
+    enabled: true,
+    max_kbps: 0,
+    original_enabled: true,
+    original_max_kbps: 0,
+};
+
+
+async function loadSpeedSettings() {
+    try {
+        const data = await apiFetch('/api/settings/download_speed');
+        if (!data.success) return;
+
+        speedState.enabled = data.speed.enabled;
+        speedState.max_kbps = data.speed.max_kbps || 0;
+        speedState.original_enabled = data.speed.enabled;
+        speedState.original_max_kbps = data.speed.max_kbps || 0;
+
+        applySpeedToUI();
+    } catch (err) {
+        console.warn('فشل تحميل سرعة التنزيل:', err);
+    }
+}
+
+
+function applySpeedToUI() {
+    const toggle = document.getElementById('speed-enabled-toggle');
+    if (toggle) {
+        toggle.classList.toggle('active', speedState.enabled);
+    }
+
+    const input = document.getElementById('speed-input');
+    if (input) {
+        input.value = speedState.max_kbps;
+        input.disabled = !speedState.enabled;
+    }
+
+    document.querySelectorAll('.speed-preset-btn').forEach(btn => {
+        const val = parseInt(btn.dataset.value);
+        btn.classList.toggle('active', val === speedState.max_kbps);
+    });
+
+    const current = document.getElementById('speed-current-value');
+    if (current) {
+        if (!speedState.enabled || speedState.max_kbps <= 0) {
+            current.textContent = 'غير محدود';
+        } else {
+            current.textContent = formatSpeedDisplay(speedState.max_kbps);
+        }
+    }
+}
+
+
+function formatSpeedDisplay(kbps) {
+    if (kbps <= 0) return 'غير محدود';
+
+    if (kbps >= 1024) {
+        const mbps = kbps / 1024.0;
+        return mbps.toFixed(2) + ' MB/s (' + kbps + ' KB/s)';
+    }
+    return kbps + ' KB/s';
+}
+
+
+function toggleSpeedEnabled() {
+    const toggle = document.getElementById('speed-enabled-toggle');
+    if (!toggle) return;
+
+    speedState.enabled = !speedState.enabled;
+    toggle.classList.toggle('active', speedState.enabled);
+
+    const input = document.getElementById('speed-input');
+    if (input) input.disabled = !speedState.enabled;
+
+    applySpeedToUI();
+}
+
+
+function onSpeedInputChange() {
+    const input = document.getElementById('speed-input');
+    if (!input) return;
+
+    let val = parseInt(input.value) || 0;
+    val = Math.max(0, Math.min(val, 102400));
+
+    speedState.max_kbps = val;
+
+    document.querySelectorAll('.speed-preset-btn').forEach(btn => {
+        const pv = parseInt(btn.dataset.value);
+        btn.classList.toggle('active', pv === val);
+    });
+
+    const current = document.getElementById('speed-current-value');
+    if (current) {
+        if (!speedState.enabled || val <= 0) {
+            current.textContent = 'غير محدود';
+        } else {
+            current.textContent = formatSpeedDisplay(val);
+        }
+    }
+}
+
+
+function setSpeedPreset(value) {
+    const input = document.getElementById('speed-input');
+    if (input) input.value = value;
+    speedState.max_kbps = value;
+    onSpeedInputChange();
+}
+
+
+async function saveSpeedNow() {
+    const btn = document.getElementById('save-speed-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري الحفظ...</span>';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        const data = await apiFetch('/api/settings/download_speed', {
+            method: 'POST',
+            body: {
+                enabled: speedState.enabled,
+                max_kbps: speedState.max_kbps,
+            },
+        });
+
+        if (data.success) {
+            showToast('تم الحفظ — ' + data.speed.display, 'success', '📶 سرعة التنزيل', 3000);
+            speedState.original_enabled = speedState.enabled;
+            speedState.original_max_kbps = speedState.max_kbps;
+        } else {
+            showError(data.error || 'فشل الحفظ');
+        }
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> حفظ فوري';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+// ============================================================
+// 📺 البث المباشر
+// ============================================================
+
+async function loadLiveTvSettings() {
+    try {
+        const data = await apiFetch('/api/settings/live_tv');
+        if (!data.success) return;
+
+        liveTvState.enabled = data.live_tv.enabled;
+        liveTvState.api_url = data.live_tv.api_url || "";
+        liveTvState.base_url = data.live_tv.base_url || "";
+        liveTvState.original = { ...liveTvState };
+
+        applyLiveTvToUI();
+    } catch (err) {
+        console.warn('فشل تحميل إعداد البث المباشر:', err);
+    }
+}
+
+
+function applyLiveTvToUI() {
+    const toggle = document.getElementById('live-tv-enabled-toggle');
+    if (toggle) {
+        toggle.classList.toggle('active', liveTvState.enabled);
+    }
+
+    const current = document.getElementById('live-tv-current-value');
+    if (current) {
+        if (liveTvState.enabled) {
+            current.textContent = 'مفعّل';
+            current.classList.add('enabled');
+        } else {
+            current.textContent = 'معطّل';
+            current.classList.remove('enabled');
+        }
+    }
+
+    const apiInput = document.getElementById('live-tv-api-url');
+    if (apiInput) apiInput.value = liveTvState.api_url;
+
+    const baseInput = document.getElementById('live-tv-base-url');
+    if (baseInput) baseInput.value = liveTvState.base_url;
+}
+
+
+function toggleLiveTvEnabled() {
+    const toggle = document.getElementById('live-tv-enabled-toggle');
+    if (!toggle) return;
+
+    liveTvState.enabled = !liveTvState.enabled;
+    toggle.classList.toggle('active', liveTvState.enabled);
+
+    applyLiveTvToUI();
+}
+
+
+async function saveLiveTvNow() {
+    const btn = document.getElementById('save-live-tv-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري الحفظ...</span>';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    const apiVal = document.getElementById('live-tv-api-url')?.value || "";
+    const baseVal = document.getElementById('live-tv-base-url')?.value || "";
+
+    try {
+        const data = await apiFetch('/api/settings/live_tv', {
+            method: 'POST',
+            body: {
+                enabled: liveTvState.enabled,
+                api_url: apiVal,
+                base_url: baseVal,
+            },
+        });
+
+        if (data.success) {
+            showToast(
+                `تم الحفظ — البث المباشر ${data.live_tv.display}`,
+                'success',
+                '📺 البث المباشر',
+                3000
+            );
+            liveTvState.api_url = apiVal;
+            liveTvState.base_url = baseVal;
+            liveTvState.original = { ...liveTvState };
+        } else {
+            showError(data.error || 'فشل الحفظ');
+        }
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> حفظ فوري';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+// ============================================================
+// 🆕 📲 التحديث الإجباري
+// ============================================================
+
+async function loadUpdateSettings() {
+    try {
+        const data = await apiFetch('/api/settings');
+        if (!data.success) return;
+
+        const s = data.settings;
+        updateState.latest_version = s.app_latest_version || "1.0.0";
+        updateState.min_version = s.app_min_version || "1.0.0";
+        updateState.force_update = s.app_force_update === "true";
+        updateState.update_url = s.app_update_url || "";
+        updateState.update_message = s.app_update_message || "يرجى تحديث التطبيق للاستمرار";
+        updateState.size_mb = s.app_update_size_mb || "0";
+
+        applyUpdateToUI();
+    } catch (err) {
+        console.warn('فشل تحميل إعدادات التحديث:', err);
+    }
+}
+
+
+function applyUpdateToUI() {
+    // Toggle
+    const toggle = document.getElementById('app-force-update-toggle');
+    if (toggle) {
+        toggle.classList.toggle('active', updateState.force_update);
+    }
+
+    // Text inputs
+    const latestInput = document.getElementById('app-latest-version-input');
+    if (latestInput) latestInput.value = updateState.latest_version;
+
+    const minInput = document.getElementById('app-min-version-input');
+    if (minInput) minInput.value = updateState.min_version;
+
+    const urlInput = document.getElementById('app-update-url-input');
+    if (urlInput) urlInput.value = updateState.update_url;
+
+    const sizeInput = document.getElementById('app-update-size-input');
+    if (sizeInput) sizeInput.value = updateState.size_mb;
+
+    const msgInput = document.getElementById('app-update-message-input');
+    if (msgInput) msgInput.value = updateState.update_message;
+
+    // Current value display
+    const currentEl = document.getElementById('update-current-value');
+    if (currentEl) {
+        currentEl.textContent = 'v' + updateState.latest_version;
+        if (updateState.force_update) {
+            currentEl.classList.add('forced');
+        } else {
+            currentEl.classList.remove('forced');
+        }
+    }
+
+    // Warning
+    const warning = document.getElementById('force-update-warning');
+    const warningMin = document.getElementById('warning-min-version');
+    if (warning && warningMin) {
+        if (updateState.force_update) {
+            warningMin.textContent = updateState.min_version;
+            warning.classList.remove('hidden');
+        } else {
+            warning.classList.add('hidden');
+        }
+    }
+}
+
+
+function toggleForceUpdate() {
+    const toggle = document.getElementById('app-force-update-toggle');
+    if (!toggle) return;
+
+    updateState.force_update = !updateState.force_update;
+    toggle.classList.toggle('active', updateState.force_update);
+
+    applyUpdateToUI();
+}
+
+
+async function saveUpdateSettings() {
+    const btn = document.getElementById('save-update-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>جاري الحفظ...</span>';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        // اجمع القيم من الحقول
+        const latest = (document.getElementById('app-latest-version-input')?.value || "").trim() || "1.0.0";
+        const min = (document.getElementById('app-min-version-input')?.value || "").trim() || "1.0.0";
+        const url = (document.getElementById('app-update-url-input')?.value || "").trim();
+        const size = (document.getElementById('app-update-size-input')?.value || "0").toString();
+        const msg = (document.getElementById('app-update-message-input')?.value || "").trim() || "يرجى تحديث التطبيق للاستمرار";
+
+        const data = await apiFetch('/api/settings', {
+            method: 'PUT',
+            body: {
+                app_latest_version: latest,
+                app_min_version: min,
+                app_force_update: updateState.force_update ? "true" : "false",
+                app_update_url: url,
+                app_update_size_mb: size,
+                app_update_message: msg,
+            },
+        });
+
+        if (data.success) {
+            showToast('تم حفظ إعدادات التحديث', 'success', '📲', 3000);
+
+            // تحديث الحالة المحلية
+            updateState.latest_version = latest;
+            updateState.min_version = min;
+            updateState.update_url = url;
+            updateState.size_mb = size;
+            updateState.update_message = msg;
+
+            applyUpdateToUI();
+        } else {
+            showError(data.error || 'فشل الحفظ');
+        }
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> حفظ فوري';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+// ============================================================
+// التهيئة
+// ============================================================
+
+window.addEventListener('beforeunload', (e) => {
+    if (hasChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+    }
+});
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    loadSpeedSettings();
+    loadLiveTvSettings();
+    loadUpdateSettings();
+    refreshMonitorStatus();
+    setInterval(refreshMonitorStatus, 30000);
+});
+
+
+// تصدير
+window.loadSpeedSettings = loadSpeedSettings;
+window.saveSpeedNow = saveSpeedNow;
+window.setSpeedPreset = setSpeedPreset;
+window.toggleSpeedEnabled = toggleSpeedEnabled;
+window.onSpeedInputChange = onSpeedInputChange;
+window.formatSpeedDisplay = formatSpeedDisplay;
+
+window.loadLiveTvSettings = loadLiveTvSettings;
+window.saveLiveTvNow = saveLiveTvNow;
+window.toggleLiveTvEnabled = toggleLiveTvEnabled;
+
+// 🆕 التحديث الإجباري
+window.loadUpdateSettings = loadUpdateSettings;
+window.saveUpdateSettings = saveUpdateSettings;
+window.toggleForceUpdate = toggleForceUpdate;
+
+// ============================================================
+// 🆕 🤖 AI Agent — الإعدادات
+// ============================================================
+
+let aiState = {
+    enabled: false,
+    provider: "gemini",
+    api_key: "",
+    model: "",
+    min_confidence: 0.75,
+    daily_limit: 1400,
+    timeout: 30,
+    cache_enabled: true,
+    fallback_search: true,
+    stats: null,
+    cache: [],
+    cache_filtered: [],
+};
+
+const AI_PROVIDER_INFO = {
+    gemini: {
+        label: "Google Gemini",
+        default_model: "gemini-1.5-flash",
+        signup: "https://aistudio.google.com/app/apikey",
+        signup_text: "احصل على مفتاح مجاني ↗",
+    },
+    deepseek: {
+        label: "DeepSeek",
+        default_model: "deepseek-chat",
+        signup: "https://platform.deepseek.com/api_keys",
+        signup_text: "احصل على مفتاح ↗",
+    },
+    openai: {
+        label: "OpenAI",
+        default_model: "gpt-4o-mini",
+        signup: "https://platform.openai.com/api-keys",
+        signup_text: "احصل على مفتاح ↗",
+    },
+};
+
+
+// ============================================================
+// 📥 تحميل
+// ============================================================
+
+async function loadAiSettings() {
+    try {
+        const data = await apiFetch('/api/settings/ai');
+        if (!data.success) {
+            console.warn('فشل تحميل إعدادات AI:', data.error);
+            return;
+        }
+
+        const ai = data.ai || {};
+
+        aiState.enabled = !!ai.enabled;
+        aiState.provider = ai.provider || "gemini";
+        aiState.api_key = ai.has_key ? "__KEEP__" : "";   // المؤشر: موجود لكن مخفي
+        aiState.model = ai.model || "";
+        aiState.min_confidence = parseFloat(ai.min_confidence) || 0.75;
+        aiState.daily_limit = parseInt(ai.daily_limit) || 1400;
+        aiState.timeout = parseInt(ai.timeout) || 30;
+        aiState.cache_enabled = ai.cache_enabled !== false;
+        aiState.fallback_search = ai.fallback_search !== false;
+
+        applyAiToUI();
+        loadAiStats();
+        loadAiCache();
+
+    } catch (err) {
+        console.warn('فشل تحميل إعدادات AI:', err);
+    }
+}
+
+
+function applyAiToUI() {
+    // Toggle
+    const enabledTgl = document.getElementById('ai-enabled-toggle');
+    if (enabledTgl) enabledTgl.classList.toggle('active', aiState.enabled);
+
+    const cacheTgl = document.getElementById('ai-cache-toggle');
+    if (cacheTgl) cacheTgl.classList.toggle('active', aiState.cache_enabled);
+
+    const fallbackTgl = document.getElementById('ai-fallback-toggle');
+    if (fallbackTgl) fallbackTgl.classList.toggle('active', aiState.fallback_search);
+
+    // Provider cards
+    document.querySelectorAll('.ai-provider-card').forEach(card => {
+        card.classList.toggle('selected', card.dataset.provider === aiState.provider);
+    });
+
+    // Default model
+    const defModel = document.getElementById('ai-default-model');
+    if (defModel) {
+        defModel.textContent = AI_PROVIDER_INFO[aiState.provider]?.default_model || "—";
+    }
+
+    // Provider hint
+    const hint = document.getElementById('ai-provider-hint');
+    if (hint) {
+        hint.textContent = AI_PROVIDER_INFO[aiState.provider]?.label || "—";
+    }
+
+    // Signup link
+    const signupEl = document.getElementById('ai-signup-link');
+    const info = AI_PROVIDER_INFO[aiState.provider];
+    if (signupEl && info) {
+        signupEl.innerHTML = `<a href="${info.signup}" target="_blank" class="text-plex-yellow hover:underline">${info.signup_text}</a>`;
+    }
+
+    // Key input (لا نعرض القيمة الحقيقية — فقط مؤشر)
+    const keyInput = document.getElementById('ai-api-key-input');
+    if (keyInput) {
+        if (aiState.api_key === "__KEEP__") {
+            keyInput.value = "";
+            keyInput.placeholder = "••••••••• (محفوظ) — اتركه فارغاً للإبقاء";
+        } else {
+            keyInput.value = aiState.api_key;
+            keyInput.placeholder = "AIza...";
+        }
+    }
+
+    // Model
+    const modelInput = document.getElementById('ai-model-input');
+    if (modelInput) modelInput.value = aiState.model;
+
+    // Advanced
+    const confInput = document.getElementById('ai-min-confidence-input');
+    if (confInput) confInput.value = aiState.min_confidence;
+
+    const dailyInput = document.getElementById('ai-daily-limit-input');
+    if (dailyInput) dailyInput.value = aiState.daily_limit;
+
+    const timeoutInput = document.getElementById('ai-timeout-input');
+    if (timeoutInput) timeoutInput.value = aiState.timeout;
+
+    updateAiStatusBadge();
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+function updateAiStatusBadge() {
+    const badge = document.getElementById('ai-status-badge');
+    const text = document.getElementById('ai-status-text');
+    if (!badge || !text) return;
+
+    badge.classList.remove('ai-status-ready', 'ai-status-disabled', 'ai-status-missing', 'ai-status-error');
+
+    if (!aiState.enabled) {
+        badge.classList.add('ai-status-disabled');
+        text.textContent = '— غير مفعّل';
+    } else if (!aiState.api_key && aiState.api_key !== "__KEEP__") {
+        badge.classList.add('ai-status-missing');
+        text.textContent = '⚠️ المفتاح مفقود';
+    } else {
+        badge.classList.add('ai-status-ready');
+        text.textContent = '✓ مفعّل';
+    }
+}
+
+
+// ============================================================
+// 🎛️ Handlers
+// ============================================================
+
+function toggleAiEnabled() {
+    aiState.enabled = !aiState.enabled;
+    applyAiToUI();
+}
+
+function selectAiProvider(provider) {
+    if (!AI_PROVIDER_INFO[provider]) return;
+    aiState.provider = provider;
+    applyAiToUI();
+}
+
+function toggleAiCache() {
+    aiState.cache_enabled = !aiState.cache_enabled;
+    applyAiToUI();
+}
+
+function toggleAiFallback() {
+    aiState.fallback_search = !aiState.fallback_search;
+    applyAiToUI();
+}
+
+function toggleAiKeyVisibility() {
+    const input = document.getElementById('ai-api-key-input');
+    const icon = document.getElementById('ai-key-eye');
+    if (!input || !icon) return;
+
+    if (input.type === "password") {
+        input.type = "text";
+        icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        input.type = "password";
+        icon.setAttribute('data-lucide', 'eye');
+    }
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function onAiKeyChange() {
+    const input = document.getElementById('ai-api-key-input');
+    if (!input) return;
+    // إذا كتب شيئاً → قيمة جديدة
+    // إذا ترك فارغاً → احتفظ بالمؤشر __KEEP__
+    const val = input.value.trim();
+    if (val) {
+        aiState.api_key = val;
+    }
+    // لا نُغيّر state عند الفراغ — __KEEP__ يبقى
+    updateAiStatusBadge();
+}
+
+function onAiModelChange() {
+    const input = document.getElementById('ai-model-input');
+    aiState.model = input ? input.value.trim() : "";
+}
+
+function onAiMinConfChange() {
+    const input = document.getElementById('ai-min-confidence-input');
+    if (!input) return;
+    let val = parseFloat(input.value) || 0.75;
+    val = Math.max(0, Math.min(1, val));
+    input.value = val;
+    aiState.min_confidence = val;
+}
+
+function onAiDailyLimitChange() {
+    const input = document.getElementById('ai-daily-limit-input');
+    if (!input) return;
+    let val = parseInt(input.value) || 1400;
+    val = Math.max(10, Math.min(100000, val));
+    input.value = val;
+    aiState.daily_limit = val;
+}
+
+function onAiTimeoutChange() {
+    const input = document.getElementById('ai-timeout-input');
+    if (!input) return;
+    let val = parseInt(input.value) || 30;
+    val = Math.max(5, Math.min(120, val));
+    input.value = val;
+    aiState.timeout = val;
+}
+
+
+// ============================================================
+// 💾 حفظ
+// ============================================================
+
+async function saveAiSettings() {
+    const btn = document.getElementById('ai-save-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> جاري الحفظ...';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        const payload = {
+            ai_enabled: aiState.enabled ? "true" : "false",
+            ai_provider: aiState.provider,
+            ai_model: aiState.model || "",
+            ai_min_confidence: String(aiState.min_confidence),
+            ai_daily_limit: String(aiState.daily_limit),
+            ai_timeout_seconds: String(aiState.timeout),
+            ai_cache_enabled: aiState.cache_enabled ? "true" : "false",
+            ai_fallback_search: aiState.fallback_search ? "true" : "false",
+        };
+
+        // أضف المفتاح فقط إذا تغيّر
+        if (aiState.api_key && aiState.api_key !== "__KEEP__") {
+            payload.ai_api_key = aiState.api_key;
+        }
+
+        const data = await apiFetch('/api/settings/ai', {
+            method: 'POST',
+            body: payload,
+        });
+
+        if (data.success) {
+            showToast('✅ تم حفظ إعدادات AI', 'success', '🤖', 3000);
+            // إعادة تحميل من السيرفر
+            setTimeout(() => loadAiSettings(), 500);
+        } else {
+            showToast('❌ ' + (data.error || 'فشل الحفظ'), 'error');
+        }
+    } catch (err) {
+        showToast('❌ فشل الاتصال', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> حفظ إعدادات AI';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+// ============================================================
+// 🧪 اختبار الاتصال
+// ============================================================
+
+async function testAiConnection() {
+    const btn = document.getElementById('ai-test-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> اختبار...';
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+
+    try {
+        // احفظ أولاً
+        await saveAiSettings();
+
+        // ثم اختبر
+        const data = await apiFetch('/api/settings/ai/test', {
+            method: 'POST',
+        });
+
+        if (data.success) {
+            showToast('✅ ' + (data.message || 'الاتصال ناجح'), 'success', '🤖', 4000);
+        } else {
+            showToast('❌ ' + (data.error || 'فشل الاختبار'), 'error', null, 5000);
+        }
+    } catch (err) {
+        showToast('❌ فشل الاتصال', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="zap" class="w-4 h-4"></i> اختبار الاتصال';
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    }
+}
+
+
+// ============================================================
+// 📊 الإحصائيات
+// ============================================================
+
+async function loadAiStats() {
+    try {
+        const data = await apiFetch('/api/settings/ai/stats');
+        if (!data.success) return;
+
+        const stats = data.stats || {};
+        const today = stats.today || {};
+
+        const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+
+        setText('ai-stat-today-requests', today.requests || 0);
+        setText('ai-stat-today-success', today.successes || 0);
+        setText('ai-stat-today-failed', today.failures || 0);
+        setText('ai-stat-cached', stats.cached_titles || 0);
+        setText('ai-stat-cache-hits', stats.cache_hits || 0);
+        setText('ai-stat-remaining', today.remaining || 0);
+        setText('ai-stat-limit', today.limit || 1400);
+
+    } catch (err) {
+        // silent
+    }
+}
+
+
+// ============================================================
+// 📋 Cache
+// ============================================================
+
+async function loadAiCache() {
+    const loading = document.getElementById('ai-cache-loading');
+    const empty = document.getElementById('ai-cache-empty');
+    const wrapper = document.getElementById('ai-cache-table-wrapper');
+
+    if (loading) loading.classList.remove('hidden');
+    if (empty) empty.classList.add('hidden');
+    if (wrapper) wrapper.classList.add('hidden');
+
+    try {
+        const data = await apiFetch('/api/settings/ai/cache?limit=200');
+        if (loading) loading.classList.add('hidden');
+
+        if (!data.success) {
+            if (empty) empty.classList.remove('hidden');
+            return;
+        }
+
+        aiState.cache = data.titles || [];
+        aiState.cache_filtered = aiState.cache;
+
+        const badge = document.getElementById('ai-cache-count-badge');
+        if (badge) badge.textContent = aiState.cache.length;
+
+        if (aiState.cache.length === 0) {
+            if (empty) empty.classList.remove('hidden');
+            return;
+        }
+
+        if (wrapper) wrapper.classList.remove('hidden');
+        renderAiCache();
+
+    } catch (err) {
+        if (loading) loading.classList.add('hidden');
+        if (empty) empty.classList.remove('hidden');
+    }
+}
+
+
+function renderAiCache() {
+    const tbody = document.getElementById('ai-cache-tbody');
+    if (!tbody) return;
+
+    const items = aiState.cache_filtered || [];
+
+    if (items.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="6" class="text-center py-6 text-plex-muted text-xs">
+                لا توجد نتائج مطابقة
+            </td></tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = items.map(item => {
+        const conf = parseFloat(item.confidence || 0);
+        const confColor = conf >= 0.9 ? '#10b981' : conf >= 0.75 ? '#f59e0b' : '#ef4444';
+
+        return `
+            <tr>
+                <td class="cell-name" title="${escapeHtml(item.arabic_name)}">
+                    ${escapeHtml(item.arabic_name)}
+                </td>
+                <td class="cell-en" title="${escapeHtml(item.title_en || '')}">
+                    ${escapeHtml(item.title_en || '—')}
+                </td>
+                <td class="cell-tmdb">${escapeHtml(item.tmdb_id || '—')}</td>
+                <td class="cell-conf" style="color: ${confColor}">
+                    ${conf.toFixed(2)}
+                </td>
+                <td class="cell-hits">${item.hit_count || 0}</td>
+                <td>
+                    <button type="button"
+                            onclick="deleteAiCacheItem(${item.id})"
+                            class="token-action-btn danger p-1">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+function filterAiCache(query) {
+    const q = (query || "").trim().toLowerCase();
+
+    if (!q) {
+        aiState.cache_filtered = aiState.cache;
+    } else {
+        aiState.cache_filtered = aiState.cache.filter(item => {
+            const name = (item.arabic_name || "").toLowerCase();
+            const en = (item.title_en || "").toLowerCase();
+            const tmdb = String(item.tmdb_id || "");
+            return name.includes(q) || en.includes(q) || tmdb.includes(q);
+        });
+    }
+
+    renderAiCache();
+}
+
+
+async function deleteAiCacheItem(id) {
+    if (!confirm('حذف هذا السجل من Cache؟')) return;
+
+    try {
+        const data = await apiFetch(`/api/settings/ai/cache/${id}`, {
+            method: 'DELETE',
+        });
+
+        if (data.success) {
+            showToast('تم الحذف', 'success', null, 1500);
+            loadAiCache();
+        } else {
+            showToast('❌ ' + (data.error || 'فشل'), 'error');
+        }
+    } catch (err) {
+        showToast('❌ فشل الاتصال', 'error');
+    }
+}
+
+
+async function clearAllCache() {
+    if (!confirm('⚠️ مسح كل الـ Cache؟\n\nلن تُحذف البيانات المُطبّقة على الوسائط — فقط سجلات AI.')) return;
+
+    try {
+        const data = await apiFetch('/api/settings/ai/cache', {
+            method: 'DELETE',
+            body: { confirm: true },
+        });
+
+        if (data.success) {
+            showToast(`✅ تم مسح ${data.deleted} سجل`, 'success', null, 3000);
+            loadAiCache();
+            loadAiStats();
+        } else {
+            showToast('❌ ' + (data.error || 'فشل'), 'error');
+        }
+    } catch (err) {
+        showToast('❌ فشل الاتصال', 'error');
+    }
+}
+
+
+async function clearFailedCache() {
+    if (!confirm('حذف السجلات الفاشلة فقط؟')) return;
+
+    try {
+        const data = await apiFetch('/api/settings/ai/cache/clear-failed', {
+            method: 'POST',
+        });
+
+        if (data.success) {
+            showToast(`✅ تم حذف ${data.deleted} سجل فاشل`, 'success', null, 3000);
+            loadAiCache();
+        } else {
+            showToast('❌ ' + (data.error || 'فشل'), 'error');
+        }
+    } catch (err) {
+        showToast('❌ فشل الاتصال', 'error');
+    }
+}
+
+
+// ============================================================
+// 🧰 أدوات
+// ============================================================
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+
+// ============================================================
+// التهيئة
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        loadAiSettings();
+        // تحديث تلقائي كل 30 ثانية
+        setInterval(() => {
+            if (document.getElementById('ai-section')) {
+                loadAiStats();
+            }
+        }, 30000);
+    }, 1500);
+});
+
+
+// تصدير
+window.loadAiSettings = loadAiSettings;
+window.saveAiSettings = saveAiSettings;
+window.testAiConnection = testAiConnection;
+window.toggleAiEnabled = toggleAiEnabled;
+window.selectAiProvider = selectAiProvider;
+window.toggleAiCache = toggleAiCache;
+window.toggleAiFallback = toggleAiFallback;
+window.toggleAiKeyVisibility = toggleAiKeyVisibility;
+window.onAiKeyChange = onAiKeyChange;
+window.onAiModelChange = onAiModelChange;
+window.onAiMinConfChange = onAiMinConfChange;
+window.onAiDailyLimitChange = onAiDailyLimitChange;
+window.onAiTimeoutChange = onAiTimeoutChange;
+window.loadAiStats = loadAiStats;
+window.loadAiCache = loadAiCache;
+window.filterAiCache = filterAiCache;
+window.deleteAiCacheItem = deleteAiCacheItem;
+window.clearAllCache = clearAllCache;
+window.clearFailedCache = clearFailedCache;
+
+</script>
+{% endblock %}

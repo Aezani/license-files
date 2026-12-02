@@ -1,0 +1,751 @@
+/* ============================================================
+   🎨 MizPlex — التصميم المخصص
+   ============================================================
+   هذا الملف يُكمّل Tailwind:
+   - Spinner / Loading
+   - Skeleton cards
+   - Scrollbars مخصصة
+   - Toast notifications
+   - Animations (fade, slide, pulse)
+   - تحسينات عامة
+   ============================================================ */
+
+/* ============================================================
+   ⚙️ المتغيرات العامة
+   ============================================================ */
+:root {
+    --plex-bg: #0f0f0f;
+    --plex-card: #1a1a1a;
+    --plex-hover: #252525;
+    --plex-border: #2a2a2a;
+    --plex-yellow: #e5a00d;
+    --plex-yellow-hover: #f5b01d;
+    --plex-text: #e5e5e5;
+    --plex-muted: #a0a0a0;
+
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.25s ease;
+    --transition-slow: 0.4s ease;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+}
+
+
+/* ============================================================
+   🌐 تحسينات عامة
+   ============================================================ */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+::selection {
+    background: var(--plex-yellow);
+    color: #000;
+}
+
+/* منع تحديد النص في العناصر التفاعلية */
+button, .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* إزالة outline الافتراضي وإضافة مخصص */
+*:focus-visible {
+    outline: 2px solid var(--plex-yellow);
+    outline-offset: 2px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+}
+
+
+/* ============================================================
+   🔄 Spinner (مؤشر التحميل الدائري)
+   ============================================================ */
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid rgba(229, 160, 13, 0.15);
+    border-top-color: var(--plex-yellow);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+.spinner-sm {
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+}
+
+.spinner-lg {
+    width: 64px;
+    height: 64px;
+    border-width: 5px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Spinner داخل زر */
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 20px;
+    margin-top: -8px;
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+
+/* ============================================================
+   💀 Skeleton Loading Cards
+   ============================================================ */
+.skeleton-card {
+    flex-shrink: 0;
+    width: 176px;
+    height: 264px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(
+        90deg,
+        var(--plex-card) 0%,
+        var(--plex-hover) 50%,
+        var(--plex-card) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-text {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(
+        90deg,
+        var(--plex-card) 0%,
+        var(--plex-hover) 50%,
+        var(--plex-card) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-poster {
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-md);
+    background: linear-gradient(
+        90deg,
+        var(--plex-card) 0%,
+        var(--plex-hover) 50%,
+        var(--plex-card) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+
+/* ============================================================
+   📜 Scrollbars مخصصة
+   ============================================================ */
+
+/* Scrollbar عام */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--plex-bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--plex-border);
+    border-radius: 5px;
+    border: 2px solid var(--plex-bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+}
+
+/* Firefox */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--plex-border) var(--plex-bg);
+}
+
+/* Scrollbar أفقي رقيق للشرائط */
+.scroll-row {
+    scrollbar-width: thin;
+    scrollbar-color: var(--plex-border) transparent;
+}
+
+.scroll-row::-webkit-scrollbar {
+    height: 6px;
+}
+
+.scroll-row::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scroll-row::-webkit-scrollbar-thumb {
+    background: var(--plex-border);
+    border-radius: 3px;
+    border: none;
+}
+
+.scroll-row::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+}
+
+
+/* ============================================================
+   🍞 Toast Notifications
+   ============================================================ */
+.toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 280px;
+    max-width: 420px;
+    padding: 14px 16px;
+    background: var(--plex-card);
+    border: 1px solid var(--plex-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.7);
+    animation: toast-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: auto;
+}
+
+.toast.removing {
+    animation: toast-slide-out 0.3s ease forwards;
+}
+
+.toast-success {
+    border-right: 4px solid #10b981;
+}
+
+.toast-error {
+    border-right: 4px solid #ef4444;
+}
+
+.toast-warning {
+    border-right: 4px solid #f59e0b;
+}
+
+.toast-info {
+    border-right: 4px solid #3b82f6;
+}
+
+.toast-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.toast-success .toast-icon { color: #10b981; }
+.toast-error .toast-icon { color: #ef4444; }
+.toast-warning .toast-icon { color: #f59e0b; }
+.toast-info .toast-icon { color: #3b82f6; }
+
+.toast-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-title {
+    font-weight: bold;
+    font-size: 14px;
+    color: var(--plex-text);
+    margin-bottom: 2px;
+}
+
+.toast-message {
+    font-size: 13px;
+    color: var(--plex-muted);
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.toast-close {
+    padding: 4px;
+    border-radius: 4px;
+    color: var(--plex-muted);
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    flex-shrink: 0;
+}
+
+.toast-close:hover {
+    background: var(--plex-hover);
+    color: var(--plex-text);
+}
+
+@keyframes toast-slide-in {
+    from {
+        transform: translateX(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes toast-slide-out {
+    to {
+        transform: translateX(-30px);
+        opacity: 0;
+    }
+}
+
+
+/* ============================================================
+   ✨ Animations (Fade / Slide / Pulse)
+   ============================================================ */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.95);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.4s ease;
+}
+
+.animate-fade-in-down {
+    animation: fadeInDown 0.4s ease;
+}
+
+.animate-slide-in-right {
+    animation: slideInRight 0.35s ease;
+}
+
+.animate-scale-in {
+    animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-pulse-slow {
+    animation: pulse 2.5s ease-in-out infinite;
+}
+
+.animate-shake {
+    animation: shake 0.4s ease;
+}
+
+
+/* ============================================================
+   🎬 تأثيرات البطاقات
+   ============================================================ */
+.card-hover {
+    transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+}
+
+.card-hover-yellow:hover {
+    box-shadow: 0 20px 40px -15px rgba(229, 160, 13, 0.35);
+}
+
+.img-zoom {
+    overflow: hidden;
+}
+
+.img-zoom img {
+    transition: transform var(--transition-slow);
+}
+
+.img-zoom:hover img {
+    transform: scale(1.08);
+}
+
+
+/* ============================================================
+   🎯 Line Clamp (قطع النص)
+   ============================================================ */
+.line-clamp-1,
+.line-clamp-2,
+.line-clamp-3,
+.line-clamp-4 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-1 { -webkit-line-clamp: 1; }
+.line-clamp-2 { -webkit-line-clamp: 2; }
+.line-clamp-3 { -webkit-line-clamp: 3; }
+.line-clamp-4 { -webkit-line-clamp: 4; }
+
+
+/* ============================================================
+   📌 Backdrop Filter Fallback
+   ============================================================ */
+@supports not (backdrop-filter: blur(10px)) {
+    .backdrop-blur,
+    .backdrop-blur-sm,
+    .backdrop-blur-md {
+        background: rgba(15, 15, 15, 0.95) !important;
+    }
+}
+
+
+/* ============================================================
+   🎭 Overlay للـ Modals
+   ============================================================ */
+#browse-modal:not(.hidden) {
+    animation: fadeIn 0.2s ease;
+}
+
+#browse-modal:not(.hidden) #browse-modal-content {
+    animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+
+/* ============================================================
+   🖼️ Placeholder Images
+   ============================================================ */
+img[src*="placeholder"] {
+    background: var(--plex-hover);
+    object-fit: contain;
+    padding: 20%;
+    opacity: 0.5;
+}
+
+
+/* ============================================================
+   🎨 تحسينات إضافية
+   ============================================================ */
+
+/* تأثير الحواف للنص */
+.text-shadow {
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.text-shadow-lg {
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9);
+}
+
+/* تأثير الظل الذهبي */
+.shadow-glow-yellow {
+    box-shadow: 0 0 30px -5px rgba(229, 160, 13, 0.4);
+}
+
+.shadow-glow-yellow-lg {
+    box-shadow: 0 0 50px -10px rgba(229, 160, 13, 0.6);
+}
+
+/* gradient text */
+.text-gradient-yellow {
+    background: linear-gradient(135deg, #e5a00d 0%, #f5b01d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* زوايا ناعمة */
+.rounded-2xl { border-radius: var(--radius-lg); }
+.rounded-3xl { border-radius: var(--radius-xl); }
+
+
+/* ============================================================
+   📱 Mobile Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+
+    .skeleton-card {
+        width: 140px;
+        height: 210px;
+    }
+
+    /* إخفاء scrollbar على الجوال */
+    .scroll-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .scroll-row {
+        scrollbar-width: none;
+    }
+
+    /* تصغير حجم Toast */
+    .toast {
+        min-width: auto;
+        max-width: calc(100vw - 32px);
+    }
+}
+
+
+/* ============================================================
+   🖨️ Print
+   ============================================================ */
+@media print {
+    #sidebar,
+    #toast-container,
+    #loading-overlay,
+    header {
+        display: none !important;
+    }
+
+    main {
+        margin-right: 0 !important;
+    }
+
+    body {
+        background: white !important;
+        color: black !important;
+    }
+}
+
+
+/* ============================================================
+   ♿ Accessibility
+   ============================================================ */
+
+/* احترام تفضيلات الحركة */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Focus واضح */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--plex-yellow);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Skip to content (مفيد لقارئات الشاشة) */
+.skip-to-content {
+    position: absolute;
+    top: -100px;
+    right: 16px;
+    z-index: 9999;
+    padding: 12px 20px;
+    background: var(--plex-yellow);
+    color: #000;
+    border-radius: var(--radius-sm);
+    font-weight: bold;
+    transition: top 0.2s;
+}
+
+.skip-to-content:focus {
+    top: 16px;
+}
+
+
+/* ============================================================
+   🎨 Sidebar Specific
+   ============================================================ */
+
+/* Sidebar مخفي على الجوال افتراضياً */
+@media (max-width: 768px) {
+    #sidebar {
+        transform: translateX(100%);
+    }
+
+    #sidebar.open {
+        transform: translateX(0);
+    }
+
+    main {
+        margin-right: 0 !important;
+    }
+}
+
+/* Sidebar مطوي على الشاشات المتوسطة */
+@media (min-width: 769px) and (max-width: 1024px) {
+    #sidebar {
+        width: 220px;
+    }
+
+    main {
+        margin-right: 220px !important;
+    }
+}
+
+
+/* ============================================================
+   🎯 تحسينات إضافية للأزرار
+   ============================================================ */
+button:not(:disabled),
+a {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+button {
+    transition: all var(--transition-fast);
+}
+
+/* زر بموجة ضوء (Shine Effect) */
+.btn-shine {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-shine::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.2),
+        transparent
+    );
+    transition: left 0.5s;
+}
+
+.btn-shine:hover::before {
+    left: 100%;
+}
+
+
+/* ============================================================
+   📊 جداول
+   ============================================================ */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    text-align: right;
+    font-weight: bold;
+    color: var(--plex-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--plex-border);
+}
+
+td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--plex-border);
+    font-size: 14px;
+}
+
+tr:hover td {
+    background: var(--plex-hover);
+}
+
+
+/* ============================================================
+   🎬 نهاية الملف
+   ============================================================ */

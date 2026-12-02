@@ -1,0 +1,262 @@
+{# ============================================================
+   🖼️ MizPlex — نافذة اختيار البوستر
+   ============================================================
+   تُفتح بـ: openPosterModal(mediaId, mediaTitle)
+   ============================================================ #}
+
+<div id="poster-modal"
+     class="hidden fixed inset-0 z-[89] bg-black/80 backdrop-blur-sm"
+     onclick="closePosterModalOnOverlay(event)">
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div id="poster-modal-content"
+             class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+             onclick="event.stopPropagation()">
+
+            <!-- ============================================================ -->
+            <!-- رأس النافذة -->
+            <!-- ============================================================ -->
+            <div class="flex items-center justify-between p-5 border-b border-plex-border flex-shrink-0">
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                        <i data-lucide="image" class="w-5 h-5 text-plex-yellow"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">اختيار البوستر</h2>
+                        <p class="text-xs text-plex-muted" id="poster-modal-subtitle">
+                            اختر الصورة التي تريد استخدامها
+                        </p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        onclick="closePosterModal()"
+                        class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted hover:text-plex-text">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- الإرشادات -->
+            <!-- ============================================================ -->
+            <div class="px-5 py-3 border-b border-plex-border bg-plex-bg/40 flex-shrink-0">
+                <div class="flex items-center gap-2 text-xs text-plex-muted">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                    <span>
+                        اختر صورة من TMDB أو من مجلد الفيلم/المسلسل.
+                        سيتم استخدام الصورة المختارة مباشرة.
+                    </span>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- المحتوى -->
+            <!-- ============================================================ -->
+            <div class="flex-1 overflow-y-auto p-5">
+
+                <!-- حالة التحميل -->
+                <div id="poster-loading" class="py-12 text-center">
+                    <div class="spinner mx-auto mb-3"></div>
+                    <p class="text-sm text-plex-muted">جاري تحميل البوسترات...</p>
+                </div>
+
+                <!-- حالة الخطأ -->
+                <div id="poster-error" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-red-900/20 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-8 h-8 text-red-400"></i>
+                    </div>
+                    <p id="poster-error-text" class="text-sm text-red-400 mb-2"></p>
+                </div>
+
+                <!-- حالة الفراغ -->
+                <div id="poster-empty" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-plex-hover flex items-center justify-center">
+                        <i data-lucide="image-off" class="w-8 h-8 text-plex-muted"></i>
+                    </div>
+                    <p class="text-sm text-plex-muted mb-2">لا توجد صور متاحة</p>
+                    <p class="text-xs text-plex-muted">لا توجد صورة محلية ولا صورة TMDB</p>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════════ -->
+                <!-- 🆕 patch_h6: قسم رفع صورة + جلب من URL            -->
+                <!-- ═══════════════════════════════════════════════════ -->
+                <div id="poster-upload-section" class="mb-6">
+
+                    <!-- تبويبين: رفع ملف | من رابط -->
+                    <div class="flex gap-2 mb-4 border-b border-plex-border pb-3">
+
+                        <button type="button"
+                                id="poster-tab-upload"
+                                onclick="switchPosterTab('upload')"
+                                class="poster-tab-btn px-4 py-2 rounded-lg bg-plex-yellow text-black font-bold text-sm flex items-center gap-2 transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            رفع من الجهاز
+                        </button>
+
+                        <button type="button"
+                                id="poster-tab-url"
+                                onclick="switchPosterTab('url')"
+                                class="poster-tab-btn px-4 py-2 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 text-sm flex items-center gap-2 transition">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            من رابط URL
+                        </button>
+
+                    </div>
+
+                    <!-- ─── تبويب: رفع ملف ─── -->
+                    <div id="poster-pane-upload">
+                        <div class="bg-plex-bg/40 border-2 border-dashed border-plex-border hover:border-plex-yellow/50 rounded-xl p-6 text-center transition">
+
+                            <input type="file"
+                                   id="poster-file-input"
+                                   accept="image/jpeg,image/png,image/webp,image/gif"
+                                   class="hidden"
+                                   onchange="onPosterFileSelected(event)">
+
+                            <div id="poster-drop-zone"
+                                 class="cursor-pointer"
+                                 onclick="document.getElementById('poster-file-input').click()">
+
+                                <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-plex-yellow/10 flex items-center justify-center">
+                                    <i data-lucide="image-plus" class="w-7 h-7 text-plex-yellow"></i>
+                                </div>
+
+                                <p class="text-sm font-bold mb-1">اختر صورة من جهازك</p>
+                                <p class="text-xs text-plex-muted mb-3">
+                                    JPG • PNG • WEBP • GIF (بحد أقصى 20 MB)
+                                </p>
+
+                                <span class="inline-block px-4 py-2 rounded-lg bg-plex-yellow text-black font-bold text-xs">
+                                    📁 استعراض الملفات
+                                </span>
+
+                            </div>
+
+                            <!-- معاينة الملف المختار -->
+                            <div id="poster-file-preview" class="hidden mt-4 pt-4 border-t border-plex-border">
+                                <div class="flex items-center gap-3">
+                                    <img id="poster-file-thumb"
+                                         src=""
+                                         alt="preview"
+                                         class="w-16 h-24 object-cover rounded-lg border border-plex-border">
+                                    <div class="flex-1 text-right">
+                                        <div id="poster-file-name" class="text-sm font-bold truncate"></div>
+                                        <div id="poster-file-size" class="text-xs text-plex-muted"></div>
+                                    </div>
+                                    <button type="button"
+                                            onclick="clearPosterFile()"
+                                            class="p-2 rounded hover:bg-plex-hover text-plex-muted hover:text-red-400 transition">
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <button type="button"
+                                        id="poster-upload-btn"
+                                        onclick="submitPosterUpload()"
+                                        class="w-full mt-3 px-4 py-2.5 rounded-lg bg-plex-yellow text-black font-bold hover:bg-plex-yellow/90 transition flex items-center justify-center gap-2">
+                                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                    رفع الصورة
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- ─── تبويب: رابط URL ─── -->
+                    <div id="poster-pane-url" class="hidden">
+                        <div class="bg-plex-bg/40 border border-plex-border rounded-xl p-5">
+
+                            <label class="block text-xs font-bold mb-2 text-plex-muted">
+                                <i data-lucide="link" class="w-3.5 h-3.5 inline"></i>
+                                الصق رابط الصورة
+                            </label>
+
+                            <input type="url"
+                                   id="poster-url-input"
+                                   placeholder="https://example.com/poster.jpg"
+                                   class="w-full px-3 py-2.5 rounded-lg bg-plex-card border border-plex-border focus:border-plex-yellow outline-none text-sm"
+                                   onkeydown="if(event.key==='Enter') submitPosterUrl()">
+
+                            <p class="text-xs text-plex-muted mt-2">
+                                يدعم JPG، PNG، WEBP، GIF. سيتم تصغير الصورة تلقائيًا.
+                            </p>
+
+                            <button type="button"
+                                    id="poster-url-btn"
+                                    onclick="submitPosterUrl()"
+                                    class="w-full mt-3 px-4 py-2.5 rounded-lg bg-plex-yellow text-black font-bold hover:bg-plex-yellow/90 transition flex items-center justify-center gap-2">
+                                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                                جلب الصورة من الرابط
+                            </button>
+
+                            <!-- معاينة الصورة من URL -->
+                            <div id="poster-url-preview" class="hidden mt-4 pt-4 border-t border-plex-border">
+                                <div class="flex items-center gap-3">
+                                    <img id="poster-url-thumb"
+                                         src=""
+                                         alt="preview"
+                                         class="w-16 h-24 object-cover rounded-lg border border-plex-border"
+                                         onerror="this.src='/static/img/placeholder_poster.svg'">
+                                    <div class="flex-1">
+                                        <div class="text-xs text-plex-muted">معاينة</div>
+                                        <div id="poster-url-info" class="text-xs text-plex-text mt-1"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- فاصل -->
+                <div class="flex items-center gap-3 my-6">
+                    <div class="flex-1 h-px bg-plex-border"></div>
+                    <span class="text-xs text-plex-muted">أو اختر من الصور المتاحة</span>
+                    <div class="flex-1 h-px bg-plex-border"></div>
+                </div>
+
+                <!-- شبكة البوسترات -->
+                <div id="poster-grid" class="hidden">
+                    <!-- عبر JS -->
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- تذييل -->
+            <!-- ============================================================ -->
+            <div class="p-5 border-t border-plex-border bg-plex-bg/40 flex-shrink-0">
+
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-xs text-plex-muted">
+                        <span id="poster-count">0</span> صورة متاحة
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                id="poster-delete-btn"
+                                onclick="deleteCustomPoster()"
+                                class="hidden px-4 py-2.5 rounded-lg bg-red-900/30 border border-red-700/50 hover:bg-red-900/50 text-red-400 transition text-sm flex items-center gap-1.5">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>حذف المخصصة</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="closePosterModal()"
+                                class="px-6 py-2.5 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                            إغلاق
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

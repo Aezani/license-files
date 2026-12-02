@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+
+{% block title %}صندوق البريد{% endblock %}
+
+{% block content %}
+
+<div class="p-6 max-w-7xl mx-auto">
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 📬 العنوان + الإحصائيات -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-4">
+
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-plex-yellow/10 flex items-center justify-center">
+                <i data-lucide="mail" class="w-6 h-6 text-plex-yellow"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black">صندوق البريد</h1>
+                <p class="text-sm text-plex-muted">رسائل واقتراحات المستخدمين</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+
+            <!-- ✨ تحديد الكل -->
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-plex-card border border-plex-border hover:bg-plex-hover transition text-sm cursor-pointer select-none">
+                <input type="checkbox"
+                       id="feedback-select-all"
+                       onchange="Feedback.toggleSelectAll(this.checked)"
+                       class="w-4 h-4 accent-plex-yellow cursor-pointer">
+                <span>تحديد الكل</span>
+            </label>
+
+            <!-- ✨ حذف المحدد -->
+            <button type="button"
+                    id="feedback-bulk-delete-btn"
+                    onclick="Feedback.bulkDelete()"
+                    disabled
+                    class="px-4 py-2 rounded-lg bg-red-900/30 text-red-400 border border-red-900/40 hover:bg-red-900/50 transition flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span id="feedback-bulk-delete-label">حذف المحدد</span>
+            </button>
+
+            <!-- تحديث -->
+            <button type="button"
+                    id="feedback-refresh-btn"
+                    onclick="Feedback.refresh()"
+                    class="px-4 py-2 rounded-lg bg-plex-card border border-plex-border hover:bg-plex-hover transition flex items-center gap-2 text-sm">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                تحديث
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- بطاقات الإحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+
+        <button type="button"
+                onclick="Feedback.setFilter('all')"
+                data-stat-card="total"
+                class="feedback-stat-card p-4 rounded-xl bg-plex-card border border-plex-border hover:border-plex-yellow/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">الإجمالي</span>
+                <i data-lucide="inbox" class="w-4 h-4 text-plex-muted"></i>
+            </div>
+            <div class="text-2xl font-black" id="stat-total">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Feedback.setStatus('new')"
+                data-stat-card="new"
+                class="feedback-stat-card p-4 rounded-xl bg-plex-card border border-plex-border hover:border-blue-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">جديدة</span>
+                <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+            </div>
+            <div class="text-2xl font-black text-blue-400" id="stat-new">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Feedback.setStatus('read')"
+                data-stat-card="read"
+                class="feedback-stat-card p-4 rounded-xl bg-plex-card border border-plex-border hover:border-yellow-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">مقروءة</span>
+                <i data-lucide="eye" class="w-4 h-4 text-yellow-400"></i>
+            </div>
+            <div class="text-2xl font-black text-yellow-400" id="stat-read">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Feedback.setStatus('replied')"
+                data-stat-card="replied"
+                class="feedback-stat-card p-4 rounded-xl bg-plex-card border border-plex-border hover:border-green-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">تم الرد</span>
+                <i data-lucide="check-check" class="w-4 h-4 text-green-400"></i>
+            </div>
+            <div class="text-2xl font-black text-green-400" id="stat-replied">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Feedback.showArchived()"
+                data-stat-card="archived"
+                class="feedback-stat-card p-4 rounded-xl bg-plex-card border border-plex-border hover:border-purple-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">مؤرشفة</span>
+                <i data-lucide="archive" class="w-4 h-4 text-purple-400"></i>
+            </div>
+            <div class="text-2xl font-black text-purple-400" id="stat-archived">0</div>
+        </button>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 🎛️ الفلاتر -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div class="mb-6 flex items-center gap-3 flex-wrap">
+
+        <div class="flex items-center gap-2 bg-plex-card rounded-lg p-1 border border-plex-border">
+            <button type="button"
+                    onclick="Feedback.setStatus(null)"
+                    data-status-btn="all"
+                    class="feedback-filter-btn px-3 py-1.5 rounded-md text-sm transition bg-plex-yellow text-black font-bold">
+                الكل
+            </button>
+            <button type="button"
+                    onclick="Feedback.setStatus('new')"
+                    data-status-btn="new"
+                    class="feedback-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                جديدة
+            </button>
+            <button type="button"
+                    onclick="Feedback.setStatus('read')"
+                    data-status-btn="read"
+                    class="feedback-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                مقروءة
+            </button>
+            <button type="button"
+                    onclick="Feedback.setStatus('replied')"
+                    data-status-btn="replied"
+                    class="feedback-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                مردودة
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2 bg-plex-card rounded-lg p-1 border border-plex-border">
+            <button type="button"
+                    onclick="Feedback.setType(null)"
+                    data-type-btn="all"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition bg-plex-hover">
+                كل الأنواع
+            </button>
+            <button type="button"
+                    onclick="Feedback.setType('suggestion')"
+                    data-type-btn="suggestion"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                💡 اقتراح
+            </button>
+            <button type="button"
+                    onclick="Feedback.setType('complaint')"
+                    data-type-btn="complaint"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                😤 شكوى
+            </button>
+            <button type="button"
+                    onclick="Feedback.setType('bug')"
+                    data-type-btn="bug"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                🐞 خطأ
+            </button>
+            <button type="button"
+                    onclick="Feedback.setType('question')"
+                    data-type-btn="question"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                ❓ استفسار
+            </button>
+            <button type="button"
+                    onclick="Feedback.setType('other')"
+                    data-type-btn="other"
+                    class="feedback-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                📝 أخرى
+            </button>
+        </div>
+
+        <div class="mr-auto text-sm text-plex-muted">
+            <span id="feedback-count-label">0 رسالة</span>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 📋 قائمة الرسائل -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div id="feedback-list-container" class="space-y-3">
+
+        <!-- حالة التحميل -->
+        <div id="feedback-loading" class="hidden py-20 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-plex-muted text-sm">جاري التحميل...</p>
+        </div>
+
+        <!-- حالة فارغة -->
+        <div id="feedback-empty" class="hidden py-20 text-center">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-plex-hover flex items-center justify-center">
+                <i data-lucide="inbox" class="w-10 h-10 text-plex-muted"></i>
+            </div>
+            <h3 class="text-lg font-bold mb-2">لا توجد رسائل</h3>
+            <p class="text-sm text-plex-muted">لم يرسل أي جهاز رسائل بعد</p>
+        </div>
+
+        <!-- القائمة الفعلية -->
+        <div id="feedback-list" class="space-y-3"></div>
+
+    </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- 📄 Modal: تفاصيل الرسالة -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div id="feedback-detail-modal"
+     class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
+
+    <div class="bg-plex-card border border-plex-border rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+
+        <!-- Header -->
+        <div class="p-5 border-b border-plex-border flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div id="detail-type-icon" class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                    <i data-lucide="mail" class="w-5 h-5 text-plex-yellow"></i>
+                </div>
+                <div>
+                    <h2 id="detail-title" class="text-lg font-bold">تفاصيل الرسالة</h2>
+                    <p id="detail-subtitle" class="text-xs text-plex-muted"></p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="Feedback.closeDetail()"
+                    class="p-2 rounded-lg hover:bg-plex-hover transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+
+            <!-- بيانات المرسل -->
+            <div class="bg-plex-bg rounded-xl p-4 space-y-2">
+                <div class="flex items-center gap-2 text-sm">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-plex-muted"></i>
+                    <span id="detail-device-name" class="font-bold">—</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-plex-muted">
+                    <div>📱 <span id="detail-device-model">—</span></div>
+                    <div>🤖 <span id="detail-device-os">—</span></div>
+                    <div>📦 <span id="detail-app-version">—</span></div>
+                    <div>🌐 <span id="detail-ip">—</span></div>
+                </div>
+            </div>
+
+            <!-- نص الرسالة -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-bold text-plex-muted uppercase">نص الرسالة</label>
+                    <span id="detail-type-badge" class="text-xs px-2 py-1 rounded-full bg-plex-hover">—</span>
+                </div>
+                <div id="detail-content"
+                     class="bg-plex-bg rounded-xl p-4 text-sm leading-relaxed whitespace-pre-wrap">
+                </div>
+            </div>
+
+            <!-- الرد (إن وُجد) -->
+            <div id="detail-reply-section" class="hidden">
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">الرد المُرسَل</label>
+                <div id="detail-reply-content"
+                     class="bg-green-900/20 border border-green-900/40 rounded-xl p-4 text-sm leading-relaxed whitespace-pre-wrap">
+                </div>
+                <div id="detail-reply-meta" class="mt-2 text-xs text-plex-muted"></div>
+            </div>
+
+            <!-- ملاحظات الأدمن -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">ملاحظات داخلية</label>
+                <textarea id="detail-admin-notes"
+                          rows="3"
+                          placeholder="ملاحظات لا تُرسل للجهاز..."
+                          class="w-full bg-plex-bg border border-plex-border rounded-lg px-3 py-2 text-sm focus:border-plex-yellow focus:outline-none resize-none"></textarea>
+                <button type="button"
+                        onclick="Feedback.saveNotes()"
+                        class="mt-2 text-xs px-3 py-1.5 rounded-lg bg-plex-hover hover:bg-plex-border transition">
+                    💾 حفظ الملاحظات
+                </button>
+            </div>
+
+            <!-- الأولوية -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">الأولوية</label>
+                <div class="flex gap-2">
+                    <button type="button"
+                            onclick="Feedback.setPriority(0)"
+                            data-priority-btn="0"
+                            class="priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        عادي
+                    </button>
+                    <button type="button"
+                            onclick="Feedback.setPriority(1)"
+                            data-priority-btn="1"
+                            class="priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        ⚡ مهم
+                    </button>
+                    <button type="button"
+                            onclick="Feedback.setPriority(2)"
+                            data-priority-btn="2"
+                            class="priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        🔥 عاجل
+                    </button>
+                </div>
+            </div>
+
+            <!-- قسم الرد -->
+            <div id="detail-reply-form">
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">إرسال رد</label>
+                <textarea id="detail-reply-input"
+                          rows="3"
+                          maxlength="500"
+                          placeholder="اكتب رداً مختصراً (500 حرف كحد أقصى)..."
+                          class="w-full bg-plex-bg border border-plex-border rounded-lg px-3 py-2 text-sm focus:border-plex-yellow focus:outline-none resize-none"></textarea>
+                <div class="flex items-center justify-between mt-2">
+                    <span class="text-xs text-plex-muted">
+                        <span id="reply-char-count">0</span> / 500
+                    </span>
+                    <button type="button"
+                            onclick="Feedback.sendReply()"
+                            class="px-4 py-2 rounded-lg bg-plex-yellow text-black font-bold hover:bg-plex-yellow-hover transition text-sm flex items-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        إرسال الرد
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 border-t border-plex-border flex items-center justify-between gap-2 flex-wrap">
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        onclick="Feedback.archiveCurrent()"
+                        class="px-3 py-2 rounded-lg bg-plex-hover hover:bg-plex-border transition text-sm flex items-center gap-2">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    أرشفة
+                </button>
+
+                <button type="button"
+                        onclick="Feedback.deleteCurrent()"
+                        class="px-3 py-2 rounded-lg bg-red-900/30 hover:bg-red-900/50 text-red-400 transition text-sm flex items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    حذف نهائي
+                </button>
+            </div>
+
+            <button type="button"
+                    onclick="Feedback.closeDetail()"
+                    class="px-4 py-2 rounded-lg bg-plex-hover hover:bg-plex-border transition text-sm">
+                إغلاق
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- 🎨 CSS إضافي -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<style>
+    .feedback-stat-card.active {
+        border-color: #e5a00d;
+        background: rgba(229, 160, 13, 0.05);
+    }
+
+    .feedback-item {
+        transition: all 0.15s ease;
+    }
+
+    .feedback-item.unread {
+        border-right: 3px solid #3b82f6;
+    }
+
+    .feedback-item.urgent {
+        border-right: 3px solid #ef4444;
+    }
+
+    .feedback-item:hover {
+        background: #252525;
+    }
+
+    .priority-btn.active {
+        background: #e5a00d;
+        color: #000;
+        font-weight: bold;
+        border-color: #e5a00d;
+    }
+
+    /* ✨ تحديد جماعي */
+    .feedback-item .item-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: #e5a00d;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .feedback-item.selected {
+        background: rgba(229, 160, 13, 0.08);
+        border-color: rgba(229, 160, 13, 0.4) !important;
+    }
+</style>
+
+{% endblock %}

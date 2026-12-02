@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ APP_NAME }}{% endblock %} — {{ APP_NAME }}</title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'plex': {
+                            'bg': '#0f0f0f',
+                            'card': '#1a1a1a',
+                            'hover': '#252525',
+                            'border': '#2a2a2a',
+                            'yellow': '#e5a00d',
+                            'yellow-hover': '#f5b01d',
+                            'text': '#e5e5e5',
+                            'muted': '#a0a0a0',
+                        }
+                    },
+                    fontFamily: {
+                        'sans': ['Tajawal', 'Cairo', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mizplex.css') }}">
+
+    <style>
+        /* ============================================================ */
+        /* 🔔 Notifications Badge */
+        /* ============================================================ */
+        .notif-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 2px #0f0f0f;
+            animation: notif-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes notif-pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 2px #0f0f0f, 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 2px #0f0f0f, 0 0 0 6px rgba(239, 68, 68, 0);
+            }
+        }
+
+        .notif-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 380px;
+            max-height: 500px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.8);
+            z-index: 60;
+            overflow: hidden;
+            animation: notif-menu-in 0.15s ease;
+        }
+
+        @keyframes notif-menu-in {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .notif-menu {
+                width: calc(100vw - 32px);
+                left: -16px;
+            }
+        }
+
+        .notif-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #2a2a2a;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            position: relative;
+        }
+
+        .notif-item:hover {
+            background: #252525;
+        }
+
+        .notif-item.unread {
+            background: rgba(229, 160, 13, 0.05);
+        }
+
+        .notif-item.unread::before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #e5a00d;
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-plex-bg text-plex-text font-sans antialiased min-h-screen" data-authenticated="{{ 'true' if session.get('authenticated') else 'false' }}">
+
+    {% if session.get('authenticated') %}
+        {% include 'partials/sidebar.html' %}
+    {% endif %}
+
+    <main class="{% if session.get('authenticated') %}mr-64{% endif %} min-h-screen transition-all duration-300" id="main-content">
+
+        {% if session.get('authenticated') %}
+        <header class="sticky top-0 z-30 bg-plex-bg/95 backdrop-blur border-b border-plex-border px-6 py-3 flex items-center justify-between">
+
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-plex-hover rounded-lg md:hidden">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <h1 class="text-xl font-bold text-plex-yellow md:hidden">MizPlex</h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+
+                <!-- 🔔 الإشعارات -->
+                <div class="relative" id="notifications-container">
+                    <button type="button"
+                            id="notifications-btn"
+                            onclick="toggleNotificationsMenu(event)"
+                            class="p-2 rounded-lg hover:bg-plex-hover transition relative"
+                            title="الإشعارات">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+
+                        <!-- Badge -->
+                        <span id="notifications-badge"
+                              class="notif-badge hidden"
+                              style="display: none;">
+                            0
+                        </span>
+                    </button>
+
+                    <!-- قائمة الإشعارات -->
+                    <div id="notifications-menu" class="notif-menu hidden">
+                        <!-- تُبنى عبر JS -->
+                    </div>
+                </div>
+
+                {% include 'partials/task_indicator.html' %}
+
+            </div>
+
+        </header>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+    {% include 'partials/browse_modal.html' %}
+    {% include 'partials/metadata_modal.html' %}
+    {% include 'partials/poster_modal.html' %}
+    {% include 'partials/title_edit_modal.html' %}
+
+    <div id="toast-container" class="fixed bottom-6 left-6 z-[100] space-y-3"></div>
+
+    <div id="loading-overlay" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[90] flex items-center justify-center">
+        <div class="text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p id="loading-text" class="text-plex-yellow font-bold">جاري التحميل...</p>
+        </div>
+    </div>
+
+    <script>
+        window.MIZPLEX = {
+            version: "{{ APP_VERSION }}",
+            authenticated: {{ 'true' if session.get('authenticated') else 'false' }},
+            username: "{{ session.get('username', '') }}",
+        };
+    </script>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/browse.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/library.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/metadata.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/poster.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tokens.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/devices.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/title_edit.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/feedback.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+    {% block extra_scripts %}{% endblock %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+    </script>
+
+</body>
+</html>

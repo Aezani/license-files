@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+
+{% block title %}إضافة مكتبة جديدة{% endblock %}
+
+{% block content %}
+
+<div class="p-6 lg:p-8 max-w-3xl mx-auto">
+
+    <!-- مسار التنقل -->
+    <nav class="flex items-center gap-2 text-sm text-plex-muted mb-6">
+        <a href="{{ url_for('web.dashboard_page') }}" class="hover:text-plex-yellow transition flex items-center gap-1">
+            <i data-lucide="home" class="w-4 h-4"></i>
+            الرئيسية
+        </a>
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        <span class="text-plex-text">إضافة مكتبة جديدة</span>
+    </nav>
+
+    <!-- رأس الصفحة -->
+    <div class="flex items-start gap-4 mb-8">
+        <a href="{{ url_for('web.dashboard_page') }}"
+           class="w-11 h-11 rounded-lg bg-plex-card border border-plex-border hover:border-plex-yellow/50 flex items-center justify-center transition flex-shrink-0">
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </a>
+        <div>
+            <h1 class="text-3xl font-black mb-2">إضافة مكتبة جديدة إلى MizPlex</h1>
+            <p class="text-plex-muted">
+                أنشئ عالمًا جديدًا من الأفلام أو المسلسلات وربطه بمجلد أو أكثر على السيرفر.
+            </p>
+        </div>
+    </div>
+
+    <!-- رسالة خطأ -->
+    <div id="error-message"
+         class="hidden mb-5 p-4 rounded-lg bg-red-900/30 border border-red-700/50 text-red-300 text-sm flex items-start gap-3">
+        <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+        <span id="error-text"></span>
+    </div>
+
+    <!-- نموذج الإضافة -->
+    <form id="add-library-form" class="bg-plex-card border border-plex-border rounded-2xl p-6 lg:p-8 space-y-6">
+
+        <!-- اسم المكتبة -->
+        <div>
+            <label for="lib-name" class="block text-sm font-bold mb-2 text-plex-text">
+                اسم المكتبة <span class="text-plex-yellow">*</span>
+            </label>
+            <input type="text"
+                   id="lib-name"
+                   name="name"
+                   required
+                   placeholder="مثال: أفلام عربية 4K"
+                   class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-3 text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none transition">
+            <p class="text-xs text-plex-muted mt-1.5">اسم يظهر في القائمة الجانبية</p>
+        </div>
+
+        <!-- نوع المكتبة -->
+        <div>
+            <label class="block text-sm font-bold mb-2 text-plex-text">
+                نوع المكتبة <span class="text-plex-yellow">*</span>
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+                <label class="cursor-pointer">
+                    <input type="radio" name="type" value="movie" class="peer hidden" required>
+                    <div class="border-2 border-plex-border rounded-xl p-5 text-center transition peer-checked:border-plex-yellow peer-checked:bg-plex-yellow/10 hover:border-plex-yellow/50">
+                        <i data-lucide="film" class="w-10 h-10 mx-auto mb-2 text-plex-muted"></i>
+                        <div class="font-bold">أفلام</div>
+                        <div class="text-xs text-plex-muted">Movies</div>
+                    </div>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="type" value="series" class="peer hidden" required>
+                    <div class="border-2 border-plex-border rounded-xl p-5 text-center transition peer-checked:border-plex-yellow peer-checked:bg-plex-yellow/10 hover:border-plex-yellow/50">
+                        <i data-lucide="tv" class="w-10 h-10 mx-auto mb-2 text-plex-muted"></i>
+                        <div class="font-bold">مسلسلات</div>
+                        <div class="text-xs text-plex-muted">TV Shows</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- المسارات (قائمة ديناميكية) -->
+        <!-- ============================================================ -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <label class="block text-sm font-bold text-plex-text">
+                    مسارات المجلدات على السيرفر <span class="text-plex-yellow">*</span>
+                </label>
+                <span class="text-xs text-plex-muted">
+                    <span id="paths-counter">1</span> مسار
+                </span>
+            </div>
+
+            <div id="paths-list" class="space-y-3">
+                <!-- المسارات تُضاف ديناميكياً -->
+            </div>
+
+            <button type="button"
+                    onclick="addPathField()"
+                    class="mt-3 w-full border-2 border-dashed border-plex-border hover:border-plex-yellow/50 rounded-lg py-3 text-sm text-plex-muted hover:text-plex-yellow transition flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>إضافة مسار آخر (مجلد في قرص مختلف)</span>
+            </button>
+
+            <p class="text-xs text-plex-muted mt-2">
+                💡 يمكنك إضافة عدة مسارات من أقراص مختلفة لنفس المكتبة — سيتم دمج المحتوى تلقائياً.
+            </p>
+        </div>
+
+        <!-- لغة الميتاداتا -->
+        <div>
+            <label for="lib-language" class="block text-sm font-bold mb-2 text-plex-text">
+                لغة الميتاداتا
+            </label>
+            <select id="lib-language"
+                    name="language"
+                    class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-3 text-plex-text focus:border-plex-yellow focus:outline-none transition">
+                <option value="ar">العربية (ar)</option>
+                <option value="en-US">English (en-US)</option>
+            </select>
+            <p class="text-xs text-plex-muted mt-1.5">اللغة المستخدمة لجلب البيانات من TMDB</p>
+        </div>
+
+        <!-- خيارات متقدمة -->
+        <div class="border-t border-plex-border pt-6">
+            <h3 class="text-sm font-bold mb-4 text-plex-text flex items-center gap-2">
+                <i data-lucide="settings" class="w-4 h-4 text-plex-yellow"></i>
+                خيارات متقدمة
+            </h3>
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+                <input type="checkbox" id="lib-autoscan" name="auto_scan" checked class="accent-plex-yellow w-4 h-4">
+                <div>
+                    <div class="text-sm font-medium">بدء المسح الضوئي تلقائياً</div>
+                    <div class="text-xs text-plex-muted">فسح كل المسارات وجلب البيانات مباشرة بعد الإنشاء</div>
+                </div>
+            </label>
+        </div>
+
+        <!-- الأزرار -->
+        <div class="border-t border-plex-border pt-6 flex flex-wrap items-center gap-3">
+            <button type="submit"
+                    id="submit-btn"
+                    class="bg-plex-yellow text-black font-bold px-8 py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center gap-2">
+                <i data-lucide="check" class="w-5 h-5" id="submit-icon"></i>
+                <span id="submit-text">إنشاء المكتبة</span>
+            </button>
+            <a href="{{ url_for('web.dashboard_page') }}"
+               class="px-6 py-3 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                إلغاء
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+<!-- ============================================================ -->
+<!-- نافذة تصفح Picker -->
+<!-- ============================================================ -->
+<div id="browse-picker"
+     class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+
+    <div class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden">
+
+        <div class="flex items-center justify-between p-5 border-b border-plex-border">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                    <i data-lucide="folder-search" class="w-5 h-5 text-plex-yellow"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold">اختر مجلداً</h2>
+                    <p class="text-xs text-plex-muted">تصفح السيرفر واختر المسار</p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="closeBrowsePicker()"
+                    class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="px-5 py-3 border-b border-plex-border bg-plex-bg/40 flex items-center gap-2">
+            <button type="button"
+                    id="picker-back-btn"
+                    onclick="pickerGoUp()"
+                    disabled
+                    class="p-2 rounded-lg bg-plex-hover hover:bg-plex-border transition disabled:opacity-30 flex-shrink-0">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+            <div class="flex-1 min-w-0 bg-plex-hover border border-plex-border rounded-lg px-4 py-2 flex items-center gap-2">
+                <i data-lucide="folder" class="w-4 h-4 text-plex-yellow flex-shrink-0"></i>
+                <input type="text"
+                       id="picker-current-path"
+                       dir="ltr"
+                       readonly
+                       class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-plex-text min-w-0">
+            </div>
+        </div>
+
+        <div class="px-5 py-2 border-b border-plex-border bg-plex-bg/20">
+            <div id="picker-roots" class="flex items-center gap-2 overflow-x-auto scroll-row pb-1">
+                <span class="text-xs text-plex-muted flex-shrink-0">جذور:</span>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5">
+            <div id="picker-loading" class="py-12 text-center">
+                <div class="spinner mx-auto mb-3"></div>
+                <p class="text-sm text-plex-muted">جاري التحميل...</p>
+            </div>
+            <div id="picker-error" class="hidden py-12 text-center">
+                <i data-lucide="alert-triangle" class="w-12 h-12 mx-auto mb-3 text-red-400"></i>
+                <p id="picker-error-text" class="text-sm text-red-400"></p>
+            </div>
+            <div id="picker-empty" class="hidden py-12 text-center">
+                <i data-lucide="folder-x" class="w-12 h-12 mx-auto mb-3 text-plex-muted"></i>
+                <p class="text-sm text-plex-muted">لا توجد مجلدات فرعية</p>
+            </div>
+            <div id="picker-folders" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="p-5 border-t border-plex-border bg-plex-bg/40 flex items-center gap-3">
+            <button type="button"
+                    onclick="confirmPickerSelection()"
+                    class="flex-1 bg-plex-yellow text-black font-bold py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-5 h-5"></i>
+                اختيار هذا المجلد
+            </button>
+            <button type="button"
+                    onclick="closeBrowsePicker()"
+                    class="px-6 py-3 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                إلغاء
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ============================================================
+// 📝 إدارة المسارات المتعددة
+// ============================================================
+let pathCounter = 0;
+let currentPickerTarget = null;  // معرف الحقل الذي يُعبّأ من الـ picker
+
+/**
+ * إضافة حقل مسار جديد إلى القائمة.
+ */
+function addPathField(initialValue = '') {
+    pathCounter++;
+    const id = `path-${pathCounter}`;
+
+    const container = document.getElementById('paths-list');
+    const div = document.createElement('div');
+    div.id = `path-row-${id}`;
+    div.className = 'path-row flex gap-2 items-center';
+
+    div.innerHTML = `
+        <div class="flex-1 relative">
+            <input type="text"
+                   id="${id}"
+                   data-path-field="true"
+                   value="${escapeHtml(initialValue)}"
+                   dir="ltr"
+                   placeholder="/path/to/folder"
+                   class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-3 text-plex-text placeholder-plex-muted font-mono text-sm focus:border-plex-yellow focus:outline-none transition">
+        </div>
+        <button type="button"
+                onclick="openPickerFor('${id}')"
+                class="bg-plex-yellow text-black font-bold px-4 py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center gap-2 flex-shrink-0">
+            <i data-lucide="folder-search" class="w-4 h-4"></i>
+            <span class="hidden md:inline">استعراض</span>
+        </button>
+        <button type="button"
+                onclick="removePathField('${id}')"
+                class="p-3 rounded-lg bg-plex-hover border border-plex-border hover:border-red-500/50 hover:text-red-400 transition flex-shrink-0"
+                title="حذف هذا المسار">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    `;
+
+    container.appendChild(div);
+    updatePathsCounter();
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+
+    // تركيز على الحقل الجديد
+    if (!initialValue) {
+        setTimeout(() => document.getElementById(id)?.focus(), 100);
+    }
+
+    return id;
+}
+
+/**
+ * حذف حقل مسار.
+ */
+function removePathField(id) {
+    const row = document.getElementById(`path-row-${id}`);
+    if (row) {
+        row.remove();
+        updatePathsCounter();
+    }
+}
+
+/**
+ * تحديث العدّاد.
+ */
+function updatePathsCounter() {
+    const fields = document.querySelectorAll('[data-path-field="true"]');
+    const counter = document.getElementById('paths-counter');
+    if (counter) counter.textContent = fields.length;
+}
+
+/**
+ * جمع كل المسارات من الحقول.
+ */
+function collectPaths() {
+    const fields = document.querySelectorAll('[data-path-field="true"]');
+    const paths = [];
+    fields.forEach(field => {
+        const value = field.value.trim();
+        if (value && !paths.includes(value)) {
+            paths.push(value);
+        }
+    });
+    return paths;
+}
+
+// إضافة حقل مسار أولي
+document.addEventListener('DOMContentLoaded', () => {
+    addPathField();
+});
+
+
+// ============================================================
+// 📂 Picker (نافذة تصفح)
+// ============================================================
+const PickerState = {
+    currentPath: '',
+    parentPath: null,
+    selectedPath: null,
+    allowedRoots: [],
+};
+
+function openPickerFor(fieldId) {
+    currentPickerTarget = fieldId;
+    document.getElementById('browse-picker').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    loadPickerRoots();
+
+    if (PickerState.allowedRoots.length > 0) {
+        loadPickerFolder(PickerState.allowedRoots[0].path);
+    } else {
+        loadPickerFolder('');
+    }
+}
+
+function closeBrowsePicker() {
+    document.getElementById('browse-picker').classList.add('hidden');
+    document.body.style.overflow = '';
+    currentPickerTarget = null;
+}
+
+async function loadPickerRoots() {
+    try {
+        const data = await apiFetch('/api/allowed_roots');
+        if (data.success && data.roots) {
+            PickerState.allowedRoots = data.roots;
+            const container = document.getElementById('picker-roots');
+
+            container.innerHTML = '<span class="text-xs text-plex-muted flex-shrink-0">جذور:</span>' +
+                data.roots.map(root => {
+                    const name = root.path.split('/').filter(Boolean).pop() || root.path;
+                    return `
+                        <button type="button"
+                                onclick="loadPickerFolder('${escapeHtml(root.path)}')"
+                                class="px-3 py-1 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 text-xs flex items-center gap-1 flex-shrink-0 transition">
+                            <i data-lucide="folder" class="w-3 h-3"></i>
+                            <span dir="ltr">${escapeHtml(name)}</span>
+                        </button>
+                    `;
+                }).join('');
+
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function loadPickerFolder(path) {
+    document.getElementById('picker-loading').classList.remove('hidden');
+    document.getElementById('picker-error').classList.add('hidden');
+    document.getElementById('picker-empty').classList.add('hidden');
+    document.getElementById('picker-folders').innerHTML = '';
+
+    try {
+        const url = `/api/browse_server?path=${encodeURIComponent(path)}`;
+        const data = await apiFetch(url);
+
+        document.getElementById('picker-loading').classList.add('hidden');
+
+        if (data.success) {
+            PickerState.currentPath = data.current_path;
+            PickerState.parentPath = data.parent_path;
+            PickerState.selectedPath = data.current_path;
+
+            document.getElementById('picker-current-path').value = data.current_path;
+            document.getElementById('picker-back-btn').disabled = !data.parent_path;
+
+            renderPickerFolders(data.folders || []);
+        } else {
+            showPickerError(data.error || 'فشل التصفح');
+        }
+    } catch (err) {
+        document.getElementById('picker-loading').classList.add('hidden');
+        showPickerError(err.message || 'فشل الاتصال');
+    }
+}
+
+function renderPickerFolders(folders) {
+    const container = document.getElementById('picker-folders');
+
+    if (!folders || folders.length === 0) {
+        document.getElementById('picker-empty').classList.remove('hidden');
+        if (typeof refreshIcons === 'function') refreshIcons();
+        return;
+    }
+
+    container.innerHTML = folders.map(folder => `
+        <button type="button"
+                onclick="loadPickerFolder('${escapeHtml(folder.path)}')"
+                class="flex items-center gap-3 p-3 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-right">
+            <div class="w-10 h-10 rounded-lg bg-plex-card flex items-center justify-center flex-shrink-0">
+                <i data-lucide="folder" class="w-5 h-5 text-plex-muted"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium truncate" dir="ltr">${escapeHtml(folder.name)}</div>
+            </div>
+            <i data-lucide="chevron-left" class="w-4 h-4 text-plex-muted"></i>
+        </button>
+    `).join('');
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function showPickerError(msg) {
+    document.getElementById('picker-error').classList.remove('hidden');
+    document.getElementById('picker-error-text').textContent = msg;
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function pickerGoUp() {
+    if (PickerState.parentPath) {
+        loadPickerFolder(PickerState.parentPath);
+    }
+}
+
+function confirmPickerSelection() {
+    if (!PickerState.selectedPath) {
+        showToast('يرجى اختيار مجلد', 'warning');
+        return;
+    }
+
+    // إذا لم نكن في وضع اختيار حقل معيّن، أضف مساراً جديداً
+    if (!currentPickerTarget) {
+        addPathField(PickerState.selectedPath);
+    } else {
+        const field = document.getElementById(currentPickerTarget);
+        if (field) field.value = PickerState.selectedPath;
+    }
+
+    // ملء اسم المكتبة إذا كان فارغاً
+    const nameInput = document.getElementById('lib-name');
+    if (nameInput && !nameInput.value) {
+        const folderName = PickerState.selectedPath.split('/').filter(Boolean).pop() || '';
+        nameInput.value = folderName;
+    }
+
+    closeBrowsePicker();
+    showToast('تم اختيار المسار', 'success');
+}
+
+document.getElementById('browse-picker').addEventListener('click', (e) => {
+    if (e.target.id === 'browse-picker') closeBrowsePicker();
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const picker = document.getElementById('browse-picker');
+        if (picker && !picker.classList.contains('hidden')) {
+            closeBrowsePicker();
+        }
+    }
+});
+
+
+// ============================================================
+// 📤 إرسال النموذج
+// ============================================================
+document.getElementById('add-library-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name = document.getElementById('lib-name').value.trim();
+    const type = document.querySelector('input[name="type"]:checked')?.value;
+    const language = document.getElementById('lib-language').value;
+    const autoScan = document.getElementById('lib-autoscan').checked;
+    const paths = collectPaths();
+
+    // التحقق
+    if (!name) return showError('يرجى إدخال اسم المكتبة');
+    if (!type) return showError('يرجى اختيار نوع المكتبة');
+    if (paths.length === 0) return showError('يرجى إضافة مسار واحد على الأقل');
+
+    hideError();
+
+    const btn = document.getElementById('submit-btn');
+    const text = document.getElementById('submit-text');
+    const icon = document.getElementById('submit-icon');
+
+    btn.disabled = true;
+    text.textContent = 'جاري الإنشاء...';
+    icon.setAttribute('data-lucide', 'loader-2');
+    icon.classList.add('animate-spin');
+    if (typeof refreshIcons === 'function') refreshIcons();
+
+    try {
+        const data = await apiFetch('/api/libraries', {
+            method: 'POST',
+            body: {
+                name,
+                type,
+                paths,         // 🌟 مصفوفة
+                language,
+                auto_scan: autoScan,
+            },
+        });
+
+        if (data.success) {
+            showToast('تمت إضافة المكتبة بنجاح', 'success');
+            setTimeout(() => {
+                window.location.href = '/library/' + data.library.id;
+            }, 800);
+        } else {
+            showError(data.error || 'فشل إنشاء المكتبة');
+            btn.disabled = false;
+            text.textContent = 'إنشاء المكتبة';
+            icon.setAttribute('data-lucide', 'check');
+            icon.classList.remove('animate-spin');
+            if (typeof refreshIcons === 'function') refreshIcons();
+        }
+    } catch (err) {
+        showError(err.message || 'فشل الاتصال بالسيرفر');
+        btn.disabled = false;
+        text.textContent = 'إنشاء المكتبة';
+        icon.setAttribute('data-lucide', 'check');
+        icon.classList.remove('animate-spin');
+        if (typeof refreshIcons === 'function') refreshIcons();
+    }
+});
+
+function showError(msg) {
+    const el = document.getElementById('error-message');
+    document.getElementById('error-text').textContent = msg;
+    el.classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+function hideError() {
+    document.getElementById('error-message').classList.add('hidden');
+}
+</script>
+{% endblock %}

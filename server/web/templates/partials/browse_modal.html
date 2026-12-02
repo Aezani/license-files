@@ -1,0 +1,240 @@
+{# ============================================================
+   📂 MizPlex — نافذة تصفح السيرفر (Browse Modal)
+   ============================================================
+   تُستخدم لعرض مجلدات السيرفر واختيار مسار لإضافة مكتبة جديدة.
+   تُفتح بـ: openBrowseModal()
+   ============================================================ #}
+
+<!-- ============================================================ -->
+<!-- Overlay + Modal -->
+<!-- ============================================================ -->
+<div id="browse-modal"
+     class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm"
+     onclick="closeBrowseModalOnOverlay(event)">
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div id="browse-modal-content"
+             class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+             onclick="event.stopPropagation()">
+
+            <!-- ============================================================ -->
+            <!-- رأس النافذة -->
+            <!-- ============================================================ -->
+            <div class="flex items-center justify-between p-5 border-b border-plex-border flex-shrink-0">
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                        <i data-lucide="folder-search" class="w-5 h-5 text-plex-yellow"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">تصفح مجلدات السيرفر</h2>
+                        <p class="text-xs text-plex-muted">اختر مجلداً لإضافته كمكتبة</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        onclick="closeBrowseModal()"
+                        class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted hover:text-plex-text">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- الجذور السريعة -->
+            <!-- ============================================================ -->
+            <div class="px-5 py-3 border-b border-plex-border bg-plex-bg/40 flex-shrink-0">
+
+                <div class="flex items-center gap-2 overflow-x-auto scroll-row pb-1">
+
+                    <span class="text-xs text-plex-muted flex-shrink-0">جذور سريعة:</span>
+
+                    <div id="browse-roots" class="flex items-center gap-2">
+                        <!-- عبر JS -->
+                        <div class="text-xs text-plex-muted">جاري التحميل...</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- المسار الحالي -->
+            <!-- ============================================================ -->
+            <div class="px-5 py-3 border-b border-plex-border flex-shrink-0">
+
+                <div class="flex items-center gap-2">
+
+                    <!-- زر الرجوع -->
+                    <button type="button"
+                            id="browse-back-btn"
+                            onclick="browseUp()"
+                            disabled
+                            class="p-2 rounded-lg bg-plex-hover hover:bg-plex-border transition disabled:opacity-30 disabled:cursor-not-allowed flex-shrink-0">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- المسار الحالي -->
+                    <div class="flex-1 min-w-0 bg-plex-hover border border-plex-border rounded-lg px-4 py-2.5 flex items-center gap-2">
+                        <i data-lucide="folder" class="w-4 h-4 text-plex-yellow flex-shrink-0"></i>
+                        <input type="text"
+                               id="browse-current-path"
+                               dir="ltr"
+                               readonly
+                               value=""
+                               class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-plex-text min-w-0"
+                               placeholder="/home/user/...">
+                    </div>
+
+                    <!-- زر تحديث -->
+                    <button type="button"
+                            onclick="reloadCurrentFolder()"
+                            class="p-2 rounded-lg bg-plex-hover hover:bg-plex-border transition flex-shrink-0"
+                            title="تحديث">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
+
+                </div>
+
+                <!-- معلومات المجلد -->
+                <div id="browse-folder-info" class="hidden mt-2 flex items-center gap-3 text-xs text-plex-muted">
+
+                    <span class="flex items-center gap-1">
+                        <i data-lucide="folder" class="w-3 h-3"></i>
+                        <span id="info-subfolders">0</span> مجلد
+                    </span>
+
+                    <span class="flex items-center gap-1">
+                        <i data-lucide="film" class="w-3 h-3"></i>
+                        <span id="info-videos">0</span> فيديو
+                    </span>
+
+                    <span id="info-detected-type" class="hidden px-2 py-0.5 rounded-full bg-plex-yellow/10 text-plex-yellow font-bold"></span>
+
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- محتوى المجلد -->
+            <!-- ============================================================ -->
+            <div class="flex-1 overflow-y-auto p-5">
+
+                <!-- حالة التحميل -->
+                <div id="browse-loading" class="py-12 text-center">
+                    <div class="spinner mx-auto mb-3"></div>
+                    <p class="text-sm text-plex-muted">جاري التحميل...</p>
+                </div>
+
+                <!-- حالة الخطأ -->
+                <div id="browse-error" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-red-900/20 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-8 h-8 text-red-400"></i>
+                    </div>
+                    <p id="browse-error-text" class="text-sm text-red-400 mb-2">حدث خطأ</p>
+                    <p id="browse-error-hint" class="text-xs text-plex-muted"></p>
+                </div>
+
+                <!-- حالة الفراغ -->
+                <div id="browse-empty" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-plex-hover flex items-center justify-center">
+                        <i data-lucide="folder-x" class="w-8 h-8 text-plex-muted"></i>
+                    </div>
+                    <p class="text-sm text-plex-muted">هذا المجلد فارغ</p>
+                </div>
+
+                <!-- قائمة المجلدات -->
+                <div id="browse-folders" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    <!-- عبر JS -->
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- تذييل النافذة -->
+            <!-- ============================================================ -->
+            <div class="p-5 border-t border-plex-border bg-plex-bg/40 flex-shrink-0">
+
+                <!-- نموذج الإضافة -->
+                <div id="browse-add-form" class="hidden">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+
+                        <div>
+                            <label for="new-lib-name" class="block text-xs text-plex-muted mb-1.5">
+                                اسم المكتبة
+                            </label>
+                            <input type="text"
+                                   id="new-lib-name"
+                                   placeholder="مثال: أفلامي"
+                                   class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-2.5 text-sm text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-plex-muted mb-1.5">
+                                نوع المحتوى
+                            </label>
+                            <div class="flex gap-2">
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="new-lib-type" value="movie" class="peer hidden">
+                                    <div class="text-center py-2.5 rounded-lg bg-plex-hover border border-plex-border peer-checked:bg-plex-yellow peer-checked:text-black peer-checked:border-plex-yellow peer-checked:font-bold transition text-sm">
+                                        🎬 أفلام
+                                    </div>
+                                </label>
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" name="new-lib-type" value="series" class="peer hidden">
+                                    <div class="text-center py-2.5 rounded-lg bg-plex-hover border border-plex-border peer-checked:bg-plex-yellow peer-checked:text-black peer-checked:border-plex-yellow peer-checked:font-bold transition text-sm">
+                                        📺 مسلسلات
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- خيارات إضافية -->
+                    <label class="flex items-center gap-2 text-xs text-plex-muted mb-3 cursor-pointer select-none">
+                        <input type="checkbox" id="new-lib-autoscan" checked class="accent-plex-yellow">
+                        بدء المسح الضوئي تلقائياً بعد الإضافة
+                    </label>
+
+                </div>
+
+                <!-- أزرار -->
+                <div class="flex items-center gap-3">
+
+                    <!-- زر الإضافة (يظهر فقط عند اختيار مجلد) -->
+                    <button type="button"
+                            id="browse-add-btn"
+                            onclick="toggleAddForm()"
+                            class="flex-1 bg-plex-yellow text-black font-bold py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        إضافة مكتبة من هذا المسار
+                    </button>
+
+                    <!-- زر التأكيد (يظهر بعد فتح النموذج) -->
+                    <button type="button"
+                            id="browse-confirm-btn"
+                            onclick="confirmAddLibrary()"
+                            class="hidden flex-1 bg-plex-yellow text-black font-bold py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                        <i data-lucide="check" class="w-5 h-5"></i>
+                        <span id="browse-confirm-text">تأكيد الإضافة</span>
+                    </button>
+
+                    <!-- زر الإلغاء -->
+                    <button type="button"
+                            onclick="closeBrowseModal()"
+                            class="px-6 py-3 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                        إلغاء
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

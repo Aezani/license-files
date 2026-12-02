@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+
+{% block title %}البلاغات{% endblock %}
+
+{% block content %}
+
+<div class="p-6 max-w-7xl mx-auto">
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 🚩 العنوان + الإحصائيات -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-4">
+
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center">
+                <i data-lucide="flag" class="w-6 h-6 text-red-400"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black">البلاغات</h1>
+                <p class="text-sm text-plex-muted">بلاغات المستخدمين عن مشاكل الفيديو</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+
+            <!-- ✨ تحديد الكل -->
+            <label class="flex items-center gap-2 px-3 py-2 rounded-lg bg-plex-card border border-plex-border hover:bg-plex-hover transition text-sm cursor-pointer select-none">
+                <input type="checkbox"
+                       id="reports-select-all"
+                       onchange="Reports.toggleSelectAll(this.checked)"
+                       class="w-4 h-4 accent-plex-yellow cursor-pointer">
+                <span>تحديد الكل</span>
+            </label>
+
+            <!-- ✨ حذف المحدد -->
+            <button type="button"
+                    id="reports-bulk-delete-btn"
+                    onclick="Reports.bulkDelete()"
+                    disabled
+                    class="px-4 py-2 rounded-lg bg-red-900/30 text-red-400 border border-red-900/40 hover:bg-red-900/50 transition flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span id="reports-bulk-delete-label">حذف المحدد</span>
+            </button>
+
+            <!-- تحديث -->
+            <button type="button"
+                    onclick="Reports.refresh()"
+                    class="px-4 py-2 rounded-lg bg-plex-card border border-plex-border hover:bg-plex-hover transition flex items-center gap-2 text-sm">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                تحديث
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- بطاقات الإحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+
+        <button type="button"
+                onclick="Reports.setFilter('all')"
+                class="p-4 rounded-xl bg-plex-card border border-plex-border hover:border-plex-yellow/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">الإجمالي</span>
+                <i data-lucide="inbox" class="w-4 h-4 text-plex-muted"></i>
+            </div>
+            <div class="text-2xl font-black" id="report-stat-total">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Reports.setStatus('new')"
+                class="p-4 rounded-xl bg-plex-card border border-plex-border hover:border-blue-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">جديدة</span>
+                <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+            </div>
+            <div class="text-2xl font-black text-blue-400" id="report-stat-new">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Reports.setStatus('investigating')"
+                class="p-4 rounded-xl bg-plex-card border border-plex-border hover:border-yellow-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">قيد الفحص</span>
+                <i data-lucide="search" class="w-4 h-4 text-yellow-400"></i>
+            </div>
+            <div class="text-2xl font-black text-yellow-400" id="report-stat-investigating">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Reports.setStatus('fixed')"
+                class="p-4 rounded-xl bg-plex-card border border-plex-border hover:border-green-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">تم الإصلاح</span>
+                <i data-lucide="check-check" class="w-4 h-4 text-green-400"></i>
+            </div>
+            <div class="text-2xl font-black text-green-400" id="report-stat-fixed">0</div>
+        </button>
+
+        <button type="button"
+                onclick="Reports.showArchived()"
+                class="p-4 rounded-xl bg-plex-card border border-plex-border hover:border-purple-400/40 transition text-right">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs text-plex-muted">مؤرشفة</span>
+                <i data-lucide="archive" class="w-4 h-4 text-purple-400"></i>
+            </div>
+            <div class="text-2xl font-black text-purple-400" id="report-stat-archived">0</div>
+        </button>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 🎛️ الفلاتر -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div class="mb-6 flex items-center gap-3 flex-wrap">
+
+        <!-- فلتر الحالة -->
+        <div class="flex items-center gap-2 bg-plex-card rounded-lg p-1 border border-plex-border">
+            <button type="button"
+                    onclick="Reports.setStatus(null)"
+                    data-status-btn="all"
+                    class="report-filter-btn px-3 py-1.5 rounded-md text-sm transition bg-plex-yellow text-black font-bold">
+                الكل
+            </button>
+            <button type="button"
+                    onclick="Reports.setStatus('new')"
+                    data-status-btn="new"
+                    class="report-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                جديدة
+            </button>
+            <button type="button"
+                    onclick="Reports.setStatus('investigating')"
+                    data-status-btn="investigating"
+                    class="report-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                قيد الفحص
+            </button>
+            <button type="button"
+                    onclick="Reports.setStatus('fixed')"
+                    data-status-btn="fixed"
+                    class="report-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                تم الإصلاح
+            </button>
+            <button type="button"
+                    onclick="Reports.setStatus('ignored')"
+                    data-status-btn="ignored"
+                    class="report-filter-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                متجاهلة
+            </button>
+        </div>
+
+        <!-- فلتر النوع -->
+        <div class="flex items-center gap-2 bg-plex-card rounded-lg p-1 border border-plex-border">
+            <button type="button"
+                    onclick="Reports.setType(null)"
+                    data-type-btn="all"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition bg-plex-hover">
+                كل الأنواع
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('slow')"
+                    data-type-btn="slow"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                🐌 بطيء
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('incomplete')"
+                    data-type-btn="incomplete"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                ✂️ ناقص
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('audio')"
+                    data-type-btn="audio"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                🔊 صوت
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('video')"
+                    data-type-btn="video"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                📺 صورة
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('no_play')"
+                    data-type-btn="no_play"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                ❌ لا يعمل
+            </button>
+            <button type="button"
+                    onclick="Reports.setType('other')"
+                    data-type-btn="other"
+                    class="report-type-btn px-3 py-1.5 rounded-md text-sm transition hover:bg-plex-hover">
+                📝 أخرى
+            </button>
+        </div>
+
+        <div class="mr-auto text-sm text-plex-muted">
+            <span id="report-count-label">0 بلاغ</span>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- 📋 قائمة البلاغات -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+
+    <div id="reports-list-container" class="space-y-3">
+
+        <!-- حالة التحميل -->
+        <div id="reports-loading" class="hidden py-20 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-plex-muted text-sm">جاري التحميل...</p>
+        </div>
+
+        <!-- حالة فارغة -->
+        <div id="reports-empty" class="hidden py-20 text-center">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-plex-hover flex items-center justify-center">
+                <i data-lucide="flag" class="w-10 h-10 text-plex-muted"></i>
+            </div>
+            <h3 class="text-lg font-bold mb-2">لا توجد بلاغات</h3>
+            <p class="text-sm text-plex-muted">لم يُرسل أي مستخدم بلاغاً بعد</p>
+        </div>
+
+        <!-- القائمة الفعلية -->
+        <div id="reports-list" class="space-y-3"></div>
+
+    </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- 📄 Modal: تفاصيل البلاغ -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div id="report-detail-modal"
+     class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
+
+    <div class="bg-plex-card border border-plex-border rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+
+        <!-- Header -->
+        <div class="p-5 border-b border-plex-border flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div id="detail-issue-icon" class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center">
+                    <span class="text-xl">🚩</span>
+                </div>
+                <div>
+                    <h2 id="detail-title" class="text-lg font-bold">تفاصيل البلاغ</h2>
+                    <p id="detail-subtitle" class="text-xs text-plex-muted"></p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="Reports.closeDetail()"
+                    class="p-2 rounded-lg hover:bg-plex-hover transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+
+            <!-- بيانات الفيديو -->
+            <div class="bg-plex-bg rounded-xl p-4 space-y-2">
+                <div class="flex items-center gap-2 text-sm">
+                    <i data-lucide="film" class="w-4 h-4 text-plex-muted"></i>
+                    <span id="detail-media-title" class="font-bold">—</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-plex-muted">
+                    <div>📽️ <span id="detail-media-type">—</span></div>
+                    <div>🎬 <span id="detail-media-id">—</span></div>
+                    <div id="detail-season-wrapper">📺 <span id="detail-season">—</span></div>
+                    <div id="detail-episode-wrapper">🎞️ <span id="detail-episode">—</span></div>
+                </div>
+            </div>
+
+            <!-- بيانات الجهاز -->
+            <div class="bg-plex-bg rounded-xl p-4 space-y-2">
+                <div class="flex items-center gap-2 text-sm">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-plex-muted"></i>
+                    <span id="detail-device-name" class="font-bold">—</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs text-plex-muted">
+                    <div>📱 <span id="detail-device-model">—</span></div>
+                    <div>🤖 <span id="detail-device-os">—</span></div>
+                    <div>📦 <span id="detail-app-version">—</span></div>
+                    <div>🆔 <span id="detail-device-id">—</span></div>
+                </div>
+            </div>
+
+            <!-- نوع المشكلة -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">نوع المشكلة</label>
+                <div id="detail-issue-badge"
+                     class="bg-red-900/20 border border-red-900/40 rounded-xl p-4 text-sm font-bold">
+                    —
+                </div>
+            </div>
+
+            <!-- ملاحظات المستخدم -->
+            <div id="detail-notes-section" class="hidden">
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">ملاحظات المستخدم</label>
+                <div id="detail-notes"
+                     class="bg-plex-bg rounded-xl p-4 text-sm leading-relaxed whitespace-pre-wrap">
+                </div>
+            </div>
+
+            <!-- ملاحظات الأدمن -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">ملاحظات داخلية</label>
+                <textarea id="detail-admin-notes"
+                          rows="3"
+                          placeholder="ملاحظات لا تُرسل للجهاز..."
+                          class="w-full bg-plex-bg border border-plex-border rounded-lg px-3 py-2 text-sm focus:border-plex-yellow focus:outline-none resize-none"></textarea>
+                <button type="button"
+                        onclick="Reports.saveNotes()"
+                        class="mt-2 text-xs px-3 py-1.5 rounded-lg bg-plex-hover hover:bg-plex-border transition">
+                    💾 حفظ الملاحظات
+                </button>
+            </div>
+
+            <!-- الأولوية -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">الأولوية</label>
+                <div class="flex gap-2">
+                    <button type="button"
+                            onclick="Reports.setPriority(0)"
+                            data-priority-btn="0"
+                            class="report-priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        عادي
+                    </button>
+                    <button type="button"
+                            onclick="Reports.setPriority(1)"
+                            data-priority-btn="1"
+                            class="report-priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        ⚡ مهم
+                    </button>
+                    <button type="button"
+                            onclick="Reports.setPriority(2)"
+                            data-priority-btn="2"
+                            class="report-priority-btn flex-1 py-2 rounded-lg text-sm border border-plex-border transition">
+                        🔥 عاجل
+                    </button>
+                </div>
+            </div>
+
+            <!-- الحالة -->
+            <div>
+                <label class="text-xs font-bold text-plex-muted uppercase mb-2 block">الحالة</label>
+                <div class="flex gap-2 flex-wrap">
+                    <button type="button"
+                            onclick="Reports.setStatus2('new')"
+                            data-status-2-btn="new"
+                            class="report-status-btn px-3 py-1.5 rounded-lg text-sm border border-plex-border transition">
+                        🆕 جديدة
+                    </button>
+                    <button type="button"
+                            onclick="Reports.setStatus2('investigating')"
+                            data-status-2-btn="investigating"
+                            class="report-status-btn px-3 py-1.5 rounded-lg text-sm border border-plex-border transition">
+                        🔍 قيد الفحص
+                    </button>
+                    <button type="button"
+                            onclick="Reports.setStatus2('fixed')"
+                            data-status-2-btn="fixed"
+                            class="report-status-btn px-3 py-1.5 rounded-lg text-sm border border-plex-border transition">
+                        ✅ تم الإصلاح
+                    </button>
+                    <button type="button"
+                            onclick="Reports.setStatus2('ignored')"
+                            data-status-2-btn="ignored"
+                            class="report-status-btn px-3 py-1.5 rounded-lg text-sm border border-plex-border transition">
+                        ⏭️ متجاهلة
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 border-t border-plex-border flex items-center justify-between gap-2 flex-wrap">
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        onclick="Reports.archiveCurrent()"
+                        class="px-3 py-2 rounded-lg bg-plex-hover hover:bg-plex-border transition text-sm flex items-center gap-2">
+                    <i data-lucide="archive" class="w-4 h-4"></i>
+                    أرشفة
+                </button>
+
+                <button type="button"
+                        onclick="Reports.deleteCurrent()"
+                        class="px-3 py-2 rounded-lg bg-red-900/30 hover:bg-red-900/50 text-red-400 transition text-sm flex items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    حذف نهائي
+                </button>
+            </div>
+
+            <button type="button"
+                    onclick="Reports.closeDetail()"
+                    class="px-4 py-2 rounded-lg bg-plex-hover hover:bg-plex-border transition text-sm">
+                إغلاق
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- 🎨 CSS إضافي -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<style>
+    .report-item {
+        transition: all 0.15s ease;
+    }
+
+    .report-item.unread {
+        border-right: 3px solid #3b82f6;
+    }
+
+    .report-item.urgent {
+        border-right: 3px solid #ef4444;
+    }
+
+    .report-item:hover {
+        background: #252525;
+    }
+
+    .report-priority-btn.active {
+        background: #e5a00d;
+        color: #000;
+        font-weight: bold;
+        border-color: #e5a00d;
+    }
+
+    .report-status-btn.active {
+        background: #3b82f6;
+        color: #fff;
+        font-weight: bold;
+        border-color: #3b82f6;
+    }
+
+    /* ✨ تحديد جماعي */
+    .report-item .item-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: #e5a00d;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .report-item.selected {
+        background: rgba(229, 160, 13, 0.08);
+        border-color: rgba(229, 160, 13, 0.4) !important;
+    }
+</style>
+
+{% endblock %}

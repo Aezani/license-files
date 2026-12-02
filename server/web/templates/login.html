@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+
+{% block title %}تسجيل الدخول{% endblock %}
+
+{% block extra_head %}
+<style>
+    body {
+        background: radial-gradient(ellipse at top, #1a1a1a 0%, #0a0a0a 100%);
+    }
+
+    .login-card {
+        background: rgba(26, 26, 26, 0.95);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(229, 160, 13, 0.15);
+        box-shadow:
+            0 25px 50px -12px rgba(0, 0, 0, 0.5),
+            0 0 100px -20px rgba(229, 160, 13, 0.15);
+    }
+
+    .login-bg-pattern {
+        position: fixed;
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 20% 50%, rgba(229, 160, 13, 0.08) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(229, 160, 13, 0.05) 0%, transparent 50%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .logo-glow {
+        filter: drop-shadow(0 0 30px rgba(229, 160, 13, 0.5));
+        animation: pulse-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+        0%, 100% { filter: drop-shadow(0 0 30px rgba(229, 160, 13, 0.5)); }
+        50% { filter: drop-shadow(0 0 50px rgba(229, 160, 13, 0.8)); }
+    }
+
+    .login-input {
+        background: rgba(37, 37, 37, 0.6);
+        border: 1px solid #2a2a2a;
+        transition: all 0.2s ease;
+    }
+
+    .login-input:focus {
+        background: rgba(37, 37, 37, 0.9);
+        border-color: #e5a00d;
+        box-shadow: 0 0 0 3px rgba(229, 160, 13, 0.15);
+        outline: none;
+    }
+
+    .btn-login {
+        background: linear-gradient(135deg, #e5a00d 0%, #f5b01d 100%);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-login:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 30px -10px rgba(229, 160, 13, 0.5);
+    }
+
+    .btn-login:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .btn-login:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    .btn-login::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s;
+    }
+
+    .btn-login:hover::before {
+        left: 100%;
+    }
+
+    .shake-error {
+        animation: shake 0.5s;
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-8px); }
+        75% { transform: translateX(8px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="login-bg-pattern"></div>
+
+<div class="min-h-screen flex items-center justify-center p-4 relative z-10">
+
+    <div class="w-full max-w-md">
+
+        <!-- الشعار -->
+        <div class="text-center mb-8">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}"
+                 alt="MizPlex"
+                 class="w-24 h-24 mx-auto mb-4 logo-glow">
+
+            <h1 class="text-5xl font-black text-plex-yellow mb-2">MizPlex</h1>
+            <p class="text-plex-muted text-sm">نظام إدارة مكتبة الوسائط المحلي</p>
+        </div>
+
+        <!-- بطاقة تسجيل الدخول -->
+        <div class="login-card rounded-2xl p-8">
+
+            <h2 class="text-2xl font-bold text-center mb-2">مرحباً بك</h2>
+            <p class="text-plex-muted text-center text-sm mb-6">سجّل الدخول للمتابعة إلى لوحة التحكم</p>
+
+            <!-- رسالة الخطأ -->
+            <div id="error-message"
+                 class="hidden mb-5 p-3 rounded-lg bg-red-900/30 border border-red-700/50 text-red-300 text-sm flex items-start gap-2">
+                <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                <span id="error-text">حدث خطأ</span>
+            </div>
+
+            <!-- النموذج -->
+            <form id="login-form" class="space-y-5" autocomplete="on">
+
+                <input type="hidden" id="next-url" value="{{ next_url or '/dashboard' }}">
+
+                <!-- اسم المستخدم -->
+                <div>
+                    <label for="username" class="block text-sm font-medium mb-2 text-plex-text">
+                        اسم المستخدم
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-plex-muted">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            required
+                            autofocus
+                            autocomplete="username"
+                            placeholder="admin"
+                            class="login-input w-full rounded-lg py-3 pr-11 pl-4 text-plex-text placeholder-plex-muted">
+                    </div>
+                </div>
+
+                <!-- كلمة المرور -->
+                <div>
+                    <label for="password" class="block text-sm font-medium mb-2 text-plex-text">
+                        كلمة المرور
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-plex-muted">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="••••••••"
+                            class="login-input w-full rounded-lg py-3 pr-11 pl-11 text-plex-text placeholder-plex-muted">
+
+                        <!-- زر إظهار/إخفاء كلمة المرور -->
+                        <button type="button"
+                                onclick="togglePasswordVisibility()"
+                                class="absolute inset-y-0 left-0 pl-3 flex items-center text-plex-muted hover:text-plex-yellow transition">
+                            <i data-lucide="eye" id="eye-icon" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- زر الدخول -->
+                <button
+                    type="submit"
+                    id="login-btn"
+                    class="btn-login w-full text-black font-bold py-3 rounded-lg flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-5 h-5" id="login-icon"></i>
+                    <span id="login-btn-text">تسجيل الدخول</span>
+                </button>
+
+            </form>
+
+            <!-- تلميح -->
+            <div class="mt-6 pt-6 border-t border-plex-border text-center">
+                <p class="text-xs text-plex-muted">
+                    سيرفر و استراحة المشهور
+
+                </p>
+            </div>
+
+        </div>
+
+        <!-- تذييل -->
+        <p class="text-center text-xs text-plex-muted mt-6">
+            MizPlex v{{ APP_VERSION }} — © {{ current_year }}
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ============================================================
+// إظهار/إخفاء كلمة المرور
+// ============================================================
+function togglePasswordVisibility() {
+    const input = document.getElementById('password');
+    const icon = document.getElementById('eye-icon');
+
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+    }
+
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+}
+
+// ============================================================
+// إظهار رسالة الخطأ
+// ============================================================
+function showError(message) {
+    const box = document.getElementById('error-message');
+    const text = document.getElementById('error-text');
+
+    text.textContent = message;
+    box.classList.remove('hidden');
+    box.classList.add('shake-error');
+
+    setTimeout(() => box.classList.remove('shake-error'), 500);
+}
+
+function hideError() {
+    document.getElementById('error-message').classList.add('hidden');
+}
+
+// ============================================================
+// تعطيل الزر أثناء الإرسال
+// ============================================================
+function setLoading(isLoading) {
+    const btn = document.getElementById('login-btn');
+    const btnText = document.getElementById('login-btn-text');
+    const icon = document.getElementById('login-icon');
+
+    btn.disabled = isLoading;
+
+    if (isLoading) {
+        btnText.textContent = 'جاري التحقق...';
+        icon.setAttribute('data-lucide', 'loader-2');
+        icon.classList.add('animate-spin');
+    } else {
+        btnText.textContent = 'تسجيل الدخول';
+        icon.setAttribute('data-lucide', 'log-in');
+        icon.classList.remove('animate-spin');
+    }
+
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+}
+
+// ============================================================
+// معالجة إرسال النموذج
+// ============================================================
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideError();
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const nextUrl = document.getElementById('next-url').value || '/dashboard';
+
+    if (!username || !password) {
+        showError('يرجى ملء جميع الحقول');
+        return;
+    }
+
+    setLoading(true);
+
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ username, password }),
+            credentials: 'same-origin',
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            // نجاح → توجيه
+            if (typeof showToast === 'function') {
+                showToast('تم تسجيل الدخول بنجاح', 'success');
+            }
+            setTimeout(() => {
+                window.location.href = nextUrl;
+            }, 400);
+        } else {
+            setLoading(false);
+            showError(data.error || 'فشل تسجيل الدخول');
+            document.getElementById('password').value = '';
+            document.getElementById('password').focus();
+        }
+
+    } catch (err) {
+        setLoading(false);
+        showError('تعذّر الاتصال بالسيرفر — تحقق من الشبكة');
+        console.error('Login error:', err);
+    }
+});
+
+// ============================================================
+// اختصارات لوحة المفاتيح
+// ============================================================
+document.addEventListener('keydown', (e) => {
+    // ESC → مسح رسالة الخطأ
+    if (e.key === 'Escape') {
+        hideError();
+    }
+});
+
+// تركيز تلقائي على اسم المستخدم
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        document.getElementById('username').focus();
+    }, 100);
+});
+</script>
+{% endblock %}

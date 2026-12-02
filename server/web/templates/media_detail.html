@@ -1,0 +1,1424 @@
+{% extends "base.html" %}
+
+{% block title %}{{ media.display_title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    .hero-backdrop {
+        position: relative;
+        min-height: 520px;
+        background-size: cover;
+        background-position: center 20%;
+        background-repeat: no-repeat;
+    }
+
+    .hero-backdrop::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(to top, #0f0f0f 0%, rgba(15,15,15,0.6) 40%, rgba(15,15,15,0.3) 70%, rgba(15,15,15,0.7) 100%),
+            linear-gradient(to left, rgba(15,15,15,0.85) 0%, transparent 60%);
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .mizplex-logo {
+        filter: drop-shadow(0 4px 20px rgba(0,0,0,0.8));
+        max-height: 90px;
+        max-width: 320px;
+        object-fit: contain;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        backdrop-filter: blur(10px);
+    }
+
+    .status-pending {
+        background: rgba(245, 158, 11, 0.9);
+        color: #000;
+    }
+
+    .status-failed {
+        background: rgba(239, 68, 68, 0.9);
+        color: #fff;
+    }
+
+    /* 🆕 Cast & Crew - زي Plex */
+    .actor-card {
+        transition: transform 0.3s ease;
+        cursor: pointer;
+    }
+
+    .actor-card:hover {
+        transform: translateY(-8px);
+    }
+
+    .actor-img-wrapper {
+        position: relative;
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        overflow: hidden;
+        margin: 0 auto 12px;
+        background: linear-gradient(135deg, #e5a00d 0%, #c98a00 100%);
+        padding: 3px;
+        transition: all 0.3s ease;
+    }
+
+    .actor-img-wrapper:hover {
+        box-shadow: 0 15px 40px -10px rgba(229, 160, 13, 0.5);
+    }
+
+    .actor-img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .actor-card:hover .actor-img {
+        transform: scale(1.08);
+    }
+
+    .actor-placeholder {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: #252525;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        font-weight: bold;
+        color: #e5a00d;
+    }
+
+    /* 🆕 Related Movies */
+    .related-card {
+        transition: transform 0.3s ease;
+        flex-shrink: 0;
+    }
+
+    .related-card:hover {
+        transform: scale(1.05);
+    }
+
+    .related-card:hover .related-overlay {
+        opacity: 1;
+    }
+
+    .related-overlay {
+        background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 60%, transparent 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    /* شريط التمرير */
+    .scroll-row {
+        scrollbar-width: thin;
+        scrollbar-color: #2a2a2a transparent;
+    }
+
+    .scroll-row::-webkit-scrollbar {
+        height: 6px;
+    }
+
+    .scroll-row::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scroll-row::-webkit-scrollbar-thumb {
+        background: #2a2a2a;
+        border-radius: 3px;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+
+    .section-title::before {
+        content: '';
+        width: 4px;
+        height: 24px;
+        background: #e5a00d;
+        border-radius: 2px;
+    }
+
+    /* Info pills */
+    .info-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        background: rgba(37, 37, 37, 0.7);
+        border: 1px solid #2a2a2a;
+        backdrop-filter: blur(10px);
+    }
+
+    /* Buttons */
+    .play-btn-main {
+        background: linear-gradient(135deg, #e5a00d 0%, #f5b01d 100%);
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 25px -8px rgba(229, 160, 13, 0.5);
+    }
+
+    .play-btn-main:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 35px -10px rgba(229, 160, 13, 0.7);
+    }
+
+    /* Poster overlay */
+    .poster-overlay-btn {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 1rem;
+    }
+
+    .poster-wrapper:hover .poster-overlay-btn {
+        opacity: 1;
+    }
+
+    /* ✅ زر فك التعليق */
+    .approve-btn-main {
+        background: #16a34a;
+        transition: all 0.3s ease;
+    }
+    .approve-btn-main:hover {
+        background: #22c55e;
+        transform: translateY(-2px);
+    }
+
+    /* 🆕 زر معلومات */
+    .info-btn-main {
+        transition: all 0.3s ease;
+    }
+    .info-btn-main:hover {
+        border-color: rgba(59, 130, 246, 0.5) !important;
+        color: #60a5fa !important;
+    }
+
+    /* 🆕 شريط تمرير للنافذة */
+    .info-episodes-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #2a2a2a transparent;
+    }
+    .info-episodes-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    .info-episodes-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .info-episodes-scroll::-webkit-scrollbar-thumb {
+        background: #2a2a2a;
+        border-radius: 3px;
+    }
+    .info-episodes-scroll::-webkit-scrollbar-thumb:hover {
+        background: #3a3a3a;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<div class="hero-backdrop"
+     style="background-image: url('{{ media.effective_backdrop or "" }}');">
+
+    <div class="hero-content max-w-[1800px] mx-auto px-6 lg:px-10 pt-12 pb-10">
+
+        <nav class="flex items-center gap-2 text-sm text-plex-muted mb-8">
+            <a href="{{ url_for('web.dashboard_page') }}" class="hover:text-plex-yellow transition flex items-center gap-1">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                الرئيسية
+            </a>
+            {% if media.library_id %}
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <a href="{{ url_for('web.library_page', library_id=media.library_id) }}"
+               class="hover:text-plex-yellow transition">
+                {{ media.library.name if media.library else 'المكتبة' }}
+            </a>
+            {% endif %}
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span class="text-plex-text truncate max-w-[200px]">{{ media.display_title }}</span>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row gap-8 items-start">
+
+            <!-- Poster -->
+            <div class="flex-shrink-0 w-56 lg:w-64 mx-auto lg:mx-0">
+                <div class="poster-wrapper relative aspect-[2/3] rounded-2xl overflow-hidden border-2 border-plex-border shadow-2xl bg-plex-card">
+
+                    {% if media.effective_poster %}
+                    <img id="main-poster" src="{{ media.effective_poster }}?v={{ range(1, 100000) | random }}"
+                         alt="{{ media.display_title }}"
+                         class="w-full h-full object-cover"
+                         onerror="this.src='/static/img/placeholder_poster.svg'">
+                    {% else %}
+                    <div class="w-full h-full flex items-center justify-center bg-plex-hover">
+                        <i data-lucide="film" class="w-20 h-20 text-plex-muted"></i>
+                    </div>
+                    {% endif %}
+
+                    <!-- Overlay -->
+                    <div class="poster-overlay-btn" onclick="openPosterForMedia()">
+                        <div class="text-center">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-plex-yellow flex items-center justify-center">
+                                <i data-lucide="image-plus" class="w-8 h-8 text-black"></i>
+                            </div>
+                            <div class="text-white font-bold text-sm">تعديل البوستر</div>
+                            <div class="text-plex-muted text-xs mt-1">اضغط لاختيار صورة</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div class="flex-1 min-w-0 text-center lg:text-right">
+
+                {% if media.logo_image %}
+                <img src="/cache/{{ media.logo_image }}"
+                     alt="{{ media.display_title }}"
+                     class="mizplex-logo mx-auto lg:mx-0 mb-4">
+                {% else %}
+                <h1 class="text-4xl lg:text-6xl font-black mb-4 leading-tight">{{ media.display_title }}</h1>
+                {% endif %}
+
+                {% if media.original_title 
+                   and media.original_title != media.display_title 
+                   and media.original_title != media.title %}
+                <p class="text-plex-muted text-sm mb-3" dir="auto">{{ media.original_title }}</p>
+                {% endif %}
+
+                <!-- Status Badge -->
+                {% if media.metadata_status == 'pending' %}
+                <div class="mb-4 flex items-center justify-center lg:justify-start gap-2 flex-wrap">
+                    <div class="status-badge status-pending">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span>بيانات الميتا معلَّقة</span>
+                    </div>
+                    <button onclick="approveMediaForDetail()"
+                            class="text-xs approve-btn-main text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                        <i data-lucide="check-circle" class="w-3 h-3"></i>
+                        فك التعليق
+                    </button>
+                    <button onclick="forceUpdateMedia()"
+                            class="text-xs bg-plex-yellow text-black font-bold px-3 py-1.5 rounded-lg hover:bg-plex-yellow-hover transition flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        تحديث الآن
+                    </button>
+                </div>
+                {% elif media.metadata_status == 'failed' %}
+                <div class="mb-4 flex items-center justify-center lg:justify-start gap-2 flex-wrap">
+                    <div class="status-badge status-failed">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>فشل جلب البيانات</span>
+                    </div>
+                    <button onclick="approveMediaForDetail()"
+                            class="text-xs approve-btn-main text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+                        <i data-lucide="check-circle" class="w-3 h-3"></i>
+                        فك التعليق
+                    </button>
+                    <button onclick="openMetadataForMedia()"
+                            class="text-xs bg-plex-yellow text-black font-bold px-3 py-1.5 rounded-lg hover:bg-plex-yellow-hover transition flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        إعادة المحاولة
+                    </button>
+                </div>
+                {% endif %}
+
+                <!-- Info Pills -->
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-6">
+
+                    <span class="info-pill">
+                        {% if media.type == 'movie' %}
+                        <i data-lucide="film" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        فيلم
+                        {% else %}
+                        <i data-lucide="tv" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        مسلسل
+                        {% endif %}
+                    </span>
+
+                    {% if media.year %}
+                    <span class="info-pill">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        {{ media.year }}
+                    </span>
+                    {% endif %}
+
+                    {% if media.rating and media.rating != '0.0' %}
+                    <span class="info-pill">
+                        <i data-lucide="star" class="w-3.5 h-3.5 text-plex-yellow fill-current"></i>
+                        {{ "%.1f"|format(media.rating|float) }}
+                    </span>
+                    {% endif %}
+
+                    {% if media.type == 'series' and media.seasons_count %}
+                    <span class="info-pill">
+                        <i data-lucide="layers" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        {{ media.seasons_count }} موسم
+                    </span>
+                    <span class="info-pill">
+                        <i data-lucide="play-circle" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        {{ media.episodes_count }} حلقة
+                    </span>
+                    {% endif %}
+
+                    {% if media.tmdb_id %}
+                    <span class="info-pill">
+                        <i data-lucide="hash" class="w-3.5 h-3.5 text-plex-yellow"></i>
+                        TMDB: {{ media.tmdb_id }}
+                    </span>
+                    {% endif %}
+
+                </div>
+
+                <!-- Summary -->
+                {% if media.summary and media.summary != 'لا يوجد وصف متاح حالياً.' %}
+                <p id="main-summary" class="text-plex-text/90 text-base lg:text-lg leading-relaxed max-w-3xl mb-8">
+                    {{ media.summary }}
+                </p>
+                {% else %}
+                <p class="text-plex-muted italic text-sm mb-8">
+                    لا يوجد وصف — اضغط "تحديث الميتا" لجلب البيانات من TMDB
+                </p>
+                {% endif %}
+
+                <!-- Buttons -->
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+
+                    {% if media.type == 'movie' %}
+                    <button onclick="playFirstItem({{ media.id }})"
+                            class="play-btn-main text-black font-bold px-8 py-3.5 rounded-xl flex items-center gap-2 text-base">
+                        <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                        تشغيل الفيلم
+                    </button>
+                    {% else %}
+                    <button onclick="scrollToSeasons()"
+                            class="play-btn-main text-black font-bold px-8 py-3.5 rounded-xl flex items-center gap-2 text-base">
+                        <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                        مشاهدة الآن
+                    </button>
+                    {% endif %}
+
+                    {% if media.metadata_status != 'completed' %}
+                    <button onclick="approveMediaForDetail()"
+                            class="approve-btn-main text-white font-bold px-5 py-3.5 rounded-xl flex items-center gap-2 text-sm"
+                            title="فك التعليق (اعتماد الميتا بدون TMDB)">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        فك التعليق
+                    </button>
+                    {% endif %}
+
+                    <button onclick="openMetadataForMedia()"
+                            class="bg-plex-yellow text-black font-bold px-5 py-3.5 rounded-xl flex items-center gap-2 text-sm hover:bg-plex-yellow-hover transition"
+                            title="تحديث كامل: يبحث بالاسم">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        تحديث كامل
+                    </button>
+
+                    <button onclick="refreshMetadataOnly({{ media.id }}, '{{ media.title|e }}')"
+                            class="bg-blue-600 text-white font-bold px-5 py-3.5 rounded-xl flex items-center gap-2 text-sm hover:bg-blue-500 transition"
+                            title="⚡ تحديث سريع: بدون بحث">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        تحديث سريع
+                    </button>
+
+                    <button data-media-id="{{ media.id }}"
+                        data-media-title="{{ media.display_title|e }}"
+                        data-media-original="{{ (media.original_title or '')|e }}"
+                        data-media-user-title="{{ (media.user_title or '')|e }}"
+                        onclick="editMediaTitleForMedia(this)"
+                            class="bg-plex-card/80 backdrop-blur border border-plex-border hover:border-plex-yellow/50 px-5 py-3.5 rounded-xl flex items-center gap-2 transition text-sm">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                        تعديل الاسم
+                    </button>
+
+                    <button onclick="openPosterForMedia()"
+                            class="bg-plex-card/80 backdrop-blur border border-plex-border hover:border-plex-yellow/50 px-5 py-3.5 rounded-xl flex items-center gap-2 transition text-sm">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                        تعديل البوستر
+                    </button>
+                    <button onclick="clearCustomPoster()"
+                            class="bg-red-900/30 backdrop-blur border border-red-700/50 hover:bg-red-900/50 text-red-400 px-5 py-3.5 rounded-xl flex items-center gap-2 transition text-sm"
+                            title="مسح الصورة المخصصة والعودة لبوستر TMDB">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        مسح البوستر
+                    </button>
+
+                    <!-- 🆕 زر معلومات -->
+                    <button onclick="openMediaInfoModal()"
+                            class="info-btn-main bg-plex-card/80 backdrop-blur border border-plex-border px-5 py-3.5 rounded-xl flex items-center gap-2 transition text-sm">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                        معلومات
+                    </button>
+
+                    <button onclick="deleteMedia({{ media.id }}, {{ media.display_title|tojson }})"
+                            class="bg-plex-card/80 backdrop-blur border border-plex-border hover:border-red-500/50 hover:text-red-400 px-5 py-3.5 rounded-xl flex items-center gap-2 transition text-sm">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        حذف
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Content -->
+<div class="max-w-[1800px] mx-auto px-6 lg:px-10 py-8 space-y-12">
+
+    <!-- 👥 Cast & Crew - زي Plex -->
+    {% if media.actors and media.actors|length > 0 %}
+    <section>
+        <h2 class="section-title">
+            <span>طاقم العمل</span>
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6">
+            {% for actor in media.actors %}
+            <a href="{{ url_for('web.actor_detail_page', actor_id=actor.id) }}"
+               class="actor-card text-center block text-inherit no-underline hover:text-plex-yellow transition-colors"
+               title="عرض صفحة {{ actor.name }}">
+                <div class="actor-img-wrapper">
+                    {% if actor.image_path %}
+                    <img src="/cache/{{ actor.image_path }}"
+                         alt="{{ actor.name }}"
+                         class="actor-img"
+                         loading="lazy"
+                         onerror="this.parentElement.innerHTML='<div class=&quot;actor-placeholder&quot;>{{ actor.name[0] }}</div>'">
+                    {% else %}
+                    <div class="actor-placeholder">{{ actor.name[0] }}</div>
+                    {% endif %}
+                </div>
+
+                <h3 class="font-bold text-sm mb-1 line-clamp-2">{{ actor.name }}</h3>
+                {% if actor.character_name %}
+                <p class="text-xs text-plex-muted line-clamp-2">{{ actor.character_name }}</p>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 🎬 Seasons (للمسلسلات) -->
+    {% if media.type == 'series' %}
+    <section id="seasons-section">
+        <h2 class="section-title">
+            <span>المواسم والحلقات</span>
+        </h2>
+
+        <div id="seasons-tabs" class="flex gap-2 overflow-x-auto pb-3 mb-5 scroll-row">
+            <!-- عبر JS -->
+        </div>
+
+        <div id="episodes-list" class="space-y-2">
+            <!-- عبر JS -->
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 🔗 Related Movies - زي Plex -->
+    <section id="similar-section" class="hidden">
+        <h2 class="section-title">
+            {% if media.type == "series" %}<span>مسلسلات ذات صلة</span>{% else %}<span>أفلام ذات صلة</span>{% endif %}
+        </h2>
+
+        <div id="similar-grid" class="scroll-row flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
+            <!-- عبر JS -->
+        </div>
+    </section>
+
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- 🆕 Modal: معلومات الوسائط -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div id="media-info-modal"
+     class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm"
+     onclick="closeMediaInfoModalOnOverlay(event)">
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div id="media-info-modal-content"
+             class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
+             onclick="event.stopPropagation()">
+
+            <!-- رأس النافذة -->
+            <div class="flex items-center justify-between p-5 border-b border-plex-border flex-shrink-0">
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-400"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">معلومات الوسائط</h2>
+                        <p class="text-xs text-plex-muted">
+                            المسارات والملفات التفصيلية
+                        </p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        onclick="closeMediaInfoModal()"
+                        class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted hover:text-plex-text">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+            </div>
+
+            <!-- المحتوى -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-4">
+
+                <!-- مسار المجلد الرئيسي -->
+                <div>
+                    <label class="text-xs font-bold text-plex-muted uppercase mb-2 flex items-center gap-1.5">
+                        <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+                        مسار المجلد الرئيسي
+                    </label>
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3 flex items-center gap-2">
+                        <input type="text"
+                               id="info-folder-path"
+                               dir="ltr"
+                               readonly
+                               value="{{ media.folder_path or '—' }}"
+                               class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-plex-text min-w-0"
+                               onclick="this.select()">
+                        <button type="button"
+                                onclick="copyInfoField('info-folder-path')"
+                                class="p-2 rounded-lg bg-plex-hover hover:bg-plex-border transition flex-shrink-0"
+                                title="نسخ">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- للأفلام: مسار الملف -->
+                <!-- ═══════════════════════════════════════════════ -->
+                {% if media.type == 'movie' %}
+                <div id="info-single-file-section">
+                    <label class="text-xs font-bold text-plex-muted uppercase mb-2 flex items-center gap-1.5">
+                        <i data-lucide="file-video" class="w-3.5 h-3.5"></i>
+                        مسار ملف الفيلم
+                    </label>
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3 flex items-center gap-2">
+                        <input type="text"
+                               id="info-file-path"
+                               dir="ltr"
+                               readonly
+                               value=""
+                               class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-plex-text min-w-0"
+                               onclick="this.select()">
+                        <button type="button"
+                                onclick="copyInfoField('info-file-path')"
+                                class="p-2 rounded-lg bg-plex-hover hover:bg-plex-border transition flex-shrink-0"
+                                title="نسخ">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="info-file-meta" class="text-xs text-plex-muted mt-2"></div>
+                </div>
+                {% endif %}
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- للمسلسلات: قائمة الحلقات -->
+                <!-- ═══════════════════════════════════════════════ -->
+                {% if media.type == 'series' %}
+                <div id="info-episodes-section">
+                    <label class="text-xs font-bold text-plex-muted uppercase mb-2 flex items-center gap-1.5">
+                        <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
+                        مسارات الحلقات
+                        <span id="info-episodes-count" class="text-plex-yellow">(0)</span>
+                    </label>
+                    <div id="info-episodes-list"
+                         class="info-episodes-scroll bg-plex-bg border border-plex-border rounded-lg p-3 space-y-2 max-h-96 overflow-y-auto">
+                        <div class="text-center text-plex-muted py-4 text-sm">
+                            جاري التحميل...
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- معلومات إضافية -->
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3">
+                        <div class="text-plex-muted mb-1">TMDB ID</div>
+                        <div class="font-mono font-bold">{{ media.tmdb_id or '—' }}</div>
+                    </div>
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3">
+                        <div class="text-plex-muted mb-1">النوع</div>
+                        <div class="font-bold">
+                            {% if media.type == 'movie' %}🎬 فيلم{% else %}📺 مسلسل{% endif %}
+                        </div>
+                    </div>
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3">
+                        <div class="text-plex-muted mb-1">المعرف الداخلي</div>
+                        <div class="font-mono font-bold">#{{ media.id }}</div>
+                    </div>
+                    <div class="bg-plex-bg border border-plex-border rounded-lg p-3">
+                        <div class="text-plex-muted mb-1">المكتبة</div>
+                        <div class="font-bold">
+                            {{ media.library.name if media.library else '—' }}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- تذييل -->
+            <div class="p-4 border-t border-plex-border bg-plex-bg/40 flex items-center justify-between gap-3 flex-shrink-0">
+
+                <button type="button"
+                        onclick="copyAllMediaInfo()"
+                        class="bg-plex-yellow text-black font-bold px-4 py-2.5 rounded-lg hover:bg-plex-yellow-hover transition text-sm flex items-center gap-2">
+                    <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+                    نسخ كل المسارات
+                </button>
+
+                <button type="button"
+                        onclick="closeMediaInfoModal()"
+                        class="px-5 py-2.5 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                    إغلاق
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const MEDIA = {
+    id: {{ media.id }},
+    title: {{ media.display_title|tojson }},
+    type: "{{ media.type }}",
+    libraryId: {{ media.library_id or 0 }},
+    seasons: [],
+    currentSeason: null,
+    effectivePoster: {{ (media.effective_poster or "")|tojson }},
+    defaultSummary: {{ (media.summary or "")|tojson }},
+};
+
+
+// ============================================================
+// تشغيل
+// ============================================================
+function playFirstItem(mediaId) {
+    window.open(`/api/stream/media/${mediaId}/first`, '_blank');
+}
+
+
+function scrollToSeasons() {
+    const section = document.getElementById('seasons-section');
+    if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+
+// ============================================================
+// Metadata / Poster / Title
+// ============================================================
+function openMetadataForMedia() {
+    // فتح النافذة وإرسال الطلب مباشرة للتحديث الفوري
+    if (typeof openMetadataModal === 'function') {
+        // نرسل async=false ليعمل بشكل مباشر وليس في الخلفية
+        openMetadataModal(MEDIA.id, MEDIA.title, MEDIA.type, MEDIA.libraryId, null, 'pending', false);
+    } else {
+        // بديل في حال عدم وجود النافذة
+        fetch(`/api/media/${MEDIA.id}/update_metadata`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ async: true })  /* PATCH_METADATA_ASYNC_V1 */
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('تم التحديث بنجاح', 'success');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                showToast(data.error || 'فشل التحديث', 'error');
+            }
+        }).catch(err => {
+            showToast('فشل الاتصال', 'error');
+        });
+    }
+}
+
+function editMediaTitleForMedia(btn) {
+    const mediaId = btn ? btn.dataset.mediaId : MEDIA.id;
+    const title = btn ? btn.dataset.mediaTitle : MEDIA.title;
+    const original = btn ? (btn.dataset.mediaOriginal || '') : '';
+    const userTitle = btn ? (btn.dataset.mediaUserTitle || '') : '';
+    
+    openTitleEditModal(
+        parseInt(mediaId),
+        title || '',
+        original || '',
+        userTitle || ''
+    );
+}
+
+
+function openPosterForMedia() {
+    if (typeof openPosterModal === 'function') {
+        openPosterModal(MEDIA.id, MEDIA.title);
+    } else {
+        showToast('نافذة البوسترات غير جاهزة', 'error');
+    }
+}
+
+
+// ============================================================
+// ✅ فك التعليق (اعتماد الميتا بدون TMDB)
+// ============================================================
+async function approveMediaForDetail() {
+    if (!confirm('فك التعليق؟\n\nسيتم اعتماد الميتا الحالية بدون جلب بيانات من TMDB.')) {
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/media/${MEDIA.id}/approve_metadata`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' },
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+            if (typeof showToast === 'function') {
+                showToast('تم فك التعليق', 'success', '✅', 2000);
+            }
+            setTimeout(() => window.location.reload(), 700);
+        } else {
+            if (typeof showToast === 'function') {
+                showToast(data.error || 'فشل فك التعليق', 'error');
+            }
+        }
+    } catch (err) {
+        if (typeof showToast === 'function') {
+            showToast('فشل الاتصال بالسيرفر', 'error');
+        }
+    }
+}
+
+
+// ============================================================
+// تحميل التفاصيل
+// ============================================================
+async function loadMediaDetails() {
+    try {
+        const response = await fetch(`/api/media/${MEDIA.id}`);
+        const data = await response.json();
+
+        if (!data.success) return;
+
+        const media = data.media;
+
+        // Seasons
+        if (MEDIA.type === 'series' && media.seasons && media.seasons.length > 0) {
+            MEDIA.seasons = media.seasons;
+            renderSeasons();
+        }
+
+        // Similar
+        if (media.similar && media.similar.length > 0) {
+            renderSimilar(media.similar);
+        }
+    } catch (err) {
+        console.error('فشل تحميل التفاصيل:', err);
+    }
+}
+
+
+// ============================================================
+// Seasons
+// ============================================================
+function renderSeasons() {
+    const tabsContainer = document.getElementById('seasons-tabs');
+    if (!tabsContainer) return;
+
+    const tabs = MEDIA.seasons.map(s => {
+        const label = s.season_number === 0 ? 'حلقات خاصة' : `الموسم ${s.season_number}`;
+        const active = (MEDIA.currentSeason === null && s === MEDIA.seasons[0]) || MEDIA.currentSeason === s.season_number;
+
+        return `
+            <button onclick="selectSeason(${s.season_number})"
+                    class="season-tab ${active ? 'active' : ''} px-5 py-2.5 rounded-lg text-sm whitespace-nowrap bg-plex-hover border border-plex-border hover:border-plex-yellow/50">
+                ${label}
+                <span class="text-xs opacity-70 mr-1">(${s.episodes_count})</span>
+            </button>
+        `;
+    }).join('');
+
+    tabsContainer.innerHTML = tabs;
+
+    if (MEDIA.currentSeason === null && MEDIA.seasons.length > 0) {
+        selectSeason(MEDIA.seasons[0].season_number);
+    }
+}
+
+
+function selectSeason(seasonNumber) {
+    MEDIA.currentSeason = seasonNumber;
+
+    document.querySelectorAll('.season-tab').forEach((btn, idx) => {
+        const isActive = MEDIA.seasons[idx].season_number === seasonNumber;
+        btn.classList.toggle('active', isActive);
+    });
+
+    const season = MEDIA.seasons.find(s => s.season_number === seasonNumber);
+    if (season) {
+        renderEpisodes(season);
+
+        // 🆕 تحديث البوستر والوصف بناءً على الموسم المختار
+        const posterEl = document.getElementById('main-poster');
+        const summaryEl = document.getElementById('main-summary');
+
+        if (posterEl && summaryEl) {
+            if (season.meta) {
+                posterEl.src = season.meta.poster
+                    ? `/cache/${season.meta.poster}`
+                    : MEDIA.effectivePoster;
+
+                summaryEl.textContent = season.meta.overview
+                    || MEDIA.defaultSummary;
+            } else {
+                posterEl.src = MEDIA.effectivePoster;
+                summaryEl.textContent = MEDIA.defaultSummary;
+            }
+        }
+    }
+}
+
+
+function renderEpisodes(season) {
+    const container = document.getElementById('episodes-list');
+    if (!container) return;
+
+    if (!season.episodes || season.episodes.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-12 text-plex-muted">
+                <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
+                <p>لا توجد حلقات في هذا الموسم</p>
+            </div>
+        `;
+        if (typeof refreshIcons === 'function') refreshIcons();
+        return;
+    }
+
+    const html = season.episodes.map(ep => {
+        const epLabel = ep.episode_number === 0 ? 'حلقة' : `الحلقة ${ep.episode_number}`;
+        const size = ep.file_size_mb ? `${ep.file_size_mb} م.ب` : '';
+
+        return `
+            <div class="episode-row flex items-center gap-4 bg-plex-card border border-plex-border rounded-xl p-4 cursor-pointer group"
+                 onclick="playEpisode(${ep.id})">
+                <div class="w-14 h-14 rounded-lg bg-plex-hover flex items-center justify-center flex-shrink-0">
+                    <span class="text-plex-yellow font-black text-lg">${ep.episode_number || '•'}</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h4 class="font-bold text-sm mb-1 truncate">${epLabel}</h4>
+                    <p class="text-xs text-plex-muted truncate" dir="ltr">${escapeHtml(ep.file_name)}</p>
+                </div>
+                ${size ? `<div class="text-xs text-plex-muted flex-shrink-0 hidden md:block">${size}</div>` : ''}
+                <div class="w-11 h-11 rounded-full bg-plex-yellow/10 group-hover:bg-plex-yellow flex items-center justify-center transition flex-shrink-0">
+                    <i data-lucide="play" class="w-5 h-5 text-plex-yellow group-hover:text-black transition fill-current"></i>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.innerHTML = html;
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+function playEpisode(itemId) {
+    window.open(`/player/${itemId}`, '_blank');
+}
+
+
+// ============================================================
+// 🆕 Similar Movies - زي Plex
+// ============================================================
+function renderSimilar(similarList) {
+    const section = document.getElementById('similar-section');
+    const grid = document.getElementById('similar-grid');
+
+    if (!section || !grid || similarList.length === 0) return;
+
+    section.classList.remove('hidden');
+
+    const html = similarList.map(m => {
+        let posterUrl = m.effective_poster;
+        if (!posterUrl) {
+            posterUrl = m.cover_image
+                ? `/cache/${m.cover_image}`
+                : '/static/img/placeholder_poster.svg';
+        }
+
+        const year = m.year || '';
+        const rating = m.rating || '0.0';
+
+        return `
+            <a href="/media/${m.id}"
+               class="related-card w-44 lg:w-48 bg-plex-card rounded-xl overflow-hidden border border-plex-border hover:border-plex-yellow/50 transition">
+
+                <div class="relative aspect-[2/3] overflow-hidden bg-black">
+                    <!-- خلفية ضبابية -->
+                    <div class="absolute inset-0 bg-cover bg-center opacity-30 blur-md scale-110"
+                         style="background-image: url('${escapeHtml(posterUrl)}');"></div>
+
+                    <!-- الصورة -->
+                    <div class="relative w-full h-full flex items-center justify-center">
+                        <img src="${escapeHtml(posterUrl)}"
+                             alt="${escapeHtml(m.title)}"
+                             class="max-w-full max-h-full object-contain"
+                             loading="lazy"
+                             onerror="this.src='/static/img/placeholder_poster.svg'">
+                    </div>
+
+                    <!-- Overlay -->
+                    <div class="related-overlay absolute inset-0 flex flex-col justify-end p-3 z-10">
+                        <div class="flex items-center gap-2 text-xs text-plex-yellow mb-1">
+                            <i data-lucide="star" class="w-3 h-3 fill-current"></i>
+                            <span class="font-bold">${rating}</span>
+                            ${year ? `<span class="text-plex-muted">• ${year}</span>` : ''}
+                        </div>
+
+                        <div class="text-xs text-black font-bold text-center bg-plex-yellow/90 py-1.5 rounded">
+                            عرض
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3">
+                    <h3 class="font-medium text-sm truncate mb-1" title="${escapeHtml(m.title)}">
+                        ${escapeHtml(m.title)}
+                    </h3>
+                    <p class="text-xs text-plex-muted truncate">${year || '—'}</p>
+                </div>
+            </a>
+        `;
+    }).join('');
+
+    grid.innerHTML = html;
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+// ============================================================
+// حذف
+// ============================================================
+async function deleteMedia(mediaId, title) {
+    if (!confirm(`هل أنت متأكد من حذف «${title}»؟\nسيُحذف من قاعدة البيانات والكاش.`)) return;
+
+    showLoading('جاري الحذف...');
+
+    try {
+        const response = await fetch(`/api/media/${mediaId}?delete_cache=true`, {
+            method: 'DELETE',
+        });
+        const data = await response.json();
+
+        hideLoading();
+
+        if (data.success) {
+            showToast('تم الحذف بنجاح', 'success');
+            setTimeout(() => {
+                window.location.href = '{{ url_for("web.dashboard_page") }}';
+            }, 800);
+        } else {
+            showToast(data.error || 'فشل الحذف', 'error');
+        }
+    } catch (err) {
+        hideLoading();
+        showToast('فشل الاتصال بالسيرفر', 'error');
+    }
+}
+
+
+// ============================================================
+// Escape HTML
+// ============================================================
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+
+// ============================================================
+// 🆕 معلومات الوسائط
+// ============================================================
+
+const MEDIA_INFO = {
+    id: {{ media.id }},
+    type: "{{ media.type }}",
+    title: {{ media.display_title|tojson }},
+    folderPath: {{ (media.folder_path or '')|tojson }},
+    episodes: [],
+    loaded: false,
+};
+
+
+function openMediaInfoModal() {
+    const modal = document.getElementById('media-info-modal');
+    if (!modal) return;
+
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    // تحميل الحلقات (للمسلسلات فقط)
+    if (MEDIA_INFO.type === 'series' && !MEDIA_INFO.loaded) {
+        loadEpisodesInfo();
+    } else if (MEDIA_INFO.type === 'movie') {
+        loadMovieFileInfo();
+    }
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+function closeMediaInfoModal() {
+    const modal = document.getElementById('media-info-modal');
+    if (!modal) return;
+
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+}
+
+
+function closeMediaInfoModalOnOverlay(event) {
+    if (event.target.id === 'media-info-modal') {
+        closeMediaInfoModal();
+    }
+}
+
+
+// ─── تحميل مسار الفيلم ───
+async function loadMovieFileInfo() {
+    const input = document.getElementById('info-file-path');
+    const meta = document.getElementById('info-file-meta');
+
+    if (!input) return;
+
+    try {
+        const res = await fetch(`/api/media/${MEDIA_INFO.id}/items`);
+        const data = await res.json();
+
+        if (data.success && data.items && data.items.length > 0) {
+            const item = data.items[0];
+            input.value = item.file_path || '—';
+
+            if (meta) {
+                const sizeMb = item.file_size
+                    ? (item.file_size / (1024 * 1024)).toFixed(2) + ' MB'
+                    : '—';
+                meta.textContent = `📦 الحجم: ${sizeMb} • 📄 الملف: ${item.file_name || '—'}`;
+            }
+        } else {
+            input.value = 'لا يوجد ملف مرتبط';
+        }
+    } catch (err) {
+        console.error('فشل تحميل معلومات الملف:', err);
+        input.value = 'فشل التحميل';
+    }
+}
+
+
+// ─── تحميل مسارات الحلقات ───
+async function loadEpisodesInfo() {
+    const list = document.getElementById('info-episodes-list');
+    const countEl = document.getElementById('info-episodes-count');
+
+    if (!list) return;
+
+    list.innerHTML = `
+        <div class="text-center text-plex-muted py-4 text-sm">
+            <div class="spinner mx-auto mb-2"></div>
+            جاري التحميل...
+        </div>
+    `;
+
+    try {
+        const res = await fetch(`/api/media/${MEDIA_INFO.id}`);
+        const data = await res.json();
+
+        if (!data.success || !data.media) {
+            list.innerHTML = `<div class="text-center text-red-400 py-4 text-sm">فشل التحميل</div>`;
+            return;
+        }
+
+        // جمع كل الحلقات من كل المواسم
+        const allEpisodes = [];
+        const seasons = data.media.seasons || [];
+
+        for (const season of seasons) {
+            for (const ep of (season.episodes || [])) {
+                allEpisodes.push({
+                    season: season.season_number,
+                    episode: ep.episode_number,
+                    file_name: ep.file_name,
+                    file_size_mb: ep.file_size_mb,
+                    id: ep.id,
+                });
+            }
+        }
+
+        MEDIA_INFO.episodes = allEpisodes;
+        MEDIA_INFO.loaded = true;
+
+        if (countEl) countEl.textContent = `(${allEpisodes.length})`;
+
+        if (allEpisodes.length === 0) {
+            list.innerHTML = `<div class="text-center text-plex-muted py-4 text-sm">لا توجد حلقات</div>`;
+            return;
+        }
+
+        renderEpisodesInfo(allEpisodes);
+
+    } catch (err) {
+        console.error('فشل تحميل الحلقات:', err);
+        list.innerHTML = `<div class="text-center text-red-400 py-4 text-sm">فشل التحميل</div>`;
+    }
+}
+
+
+function renderEpisodesInfo(episodes) {
+    const list = document.getElementById('info-episodes-list');
+    if (!list) return;
+
+    const html = episodes.map((ep, idx) => {
+        const label = ep.season > 0
+            ? `S${String(ep.season).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`
+            : `حلقة ${ep.episode}`;
+
+        const size = ep.file_size_mb ? `${ep.file_size_mb} MB` : '—';
+
+        return `
+            <div class="border border-plex-border rounded-lg p-2.5 bg-plex-card/50 hover:border-blue-400/50 transition">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-plex-yellow bg-plex-yellow/10 px-2 py-0.5 rounded">
+                            ${label}
+                        </span>
+                        <span class="text-xs text-plex-muted">${size}</span>
+                    </div>
+                    <button type="button"
+                            onclick="copyEpisodeFilename('${escapeHtml(ep.file_name || '').replace(/'/g, '&#39;')}')"
+                            class="text-xs text-plex-muted hover:text-blue-400 transition flex items-center gap-1"
+                            title="نسخ اسم الملف">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                    </button>
+                </div>
+                <div class="text-xs font-mono text-plex-muted truncate" dir="ltr" title="${escapeHtml(ep.file_name || '')}">
+                    ${escapeHtml(ep.file_name || '—')}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    list.innerHTML = html;
+
+    if (typeof refreshIcons === 'function') refreshIcons();
+}
+
+
+// ─── أدوات نسخ ───
+function copyInfoField(fieldId) {
+    const input = document.getElementById(fieldId);
+    if (!input) return;
+
+    const value = input.value;
+    if (!value || value === '—') {
+        showToast('لا يوجد شيء للنسخ', 'warning');
+        return;
+    }
+
+    copyToClipboard(value);
+}
+
+
+function copyEpisodeFilename(filename) {
+    if (!filename) return;
+    copyToClipboard(filename);
+}
+
+
+function copyAllMediaInfo() {
+    const lines = [];
+
+    lines.push(`📽️ ${MEDIA_INFO.title}`);
+    lines.push('');
+
+    if (MEDIA_INFO.folderPath) {
+        lines.push(`📂 المجلد: ${MEDIA_INFO.folderPath}`);
+    }
+
+    // للأفلام
+    const filePathInput = document.getElementById('info-file-path');
+    if (filePathInput && filePathInput.value && filePathInput.value !== '—') {
+        lines.push(`📄 الملف: ${filePathInput.value}`);
+    }
+
+    // للمسلسلات
+    if (MEDIA_INFO.episodes.length > 0) {
+        lines.push('');
+        lines.push(`📺 الحلقات (${MEDIA_INFO.episodes.length}):`);
+        for (const ep of MEDIA_INFO.episodes) {
+            const label = ep.season > 0
+                ? `S${String(ep.season).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`
+                : `E${ep.episode}`;
+            lines.push(`  ${label} — ${ep.file_name}`);
+        }
+    }
+
+    copyToClipboard(lines.join('\n'));
+}
+
+
+function copyToClipboard(text) {
+    if (!text) return;
+
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('تم النسخ', 'success', '📋', 2000);
+    }).catch(() => {
+        // fallback
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            showToast('تم النسخ', 'success', '📋', 2000);
+        } catch (e) {
+            showToast('فشل النسخ', 'error');
+        }
+        document.body.removeChild(ta);
+    });
+}
+
+
+// ESC لإغلاق النافذة
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('media-info-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+            closeMediaInfoModal();
+        }
+    }
+});
+
+
+// ============================================================
+// التهيئة
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadMediaDetails();
+});
+
+
+// تصدير
+window.approveMediaForDetail = approveMediaForDetail;
+window.openMediaInfoModal = openMediaInfoModal;
+window.closeMediaInfoModal = closeMediaInfoModal;
+
+// 🆕 دالة التحديث المباشر
+async function forceUpdateMedia() {
+    if (!confirm('سيتم جلب البيانات من TMDB مباشرة (قد يستغرق بضع ثوانٍ). متابعة؟')) return;
+
+    showLoading('جاري التحديث المباشر...');
+    try {
+        const res = await fetch(`/api/media/${MEDIA.id}/update_metadata`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ async: true })  /* PATCH_METADATA_ASYNC_V1 */
+        });
+        const data = await res.json();
+        hideLoading();
+
+        if (data.success) {
+            showToast('تم التحديث المباشر بنجاح! جاري إعادة تحميل الصفحة...', 'success', null, 1500);
+            setTimeout(() => window.location.reload(true), 1500);
+        } else {
+            showToast(data.error || 'فشل التحديث', 'error');
+        }
+    } catch (err) {
+        hideLoading();
+        showToast('فشل الاتصال بالسيرفر', 'error');
+    }
+}
+
+
+// 🆕 دالة مسح البوستر المخصص والعودة لبوستر TMDB
+async function clearCustomPoster() {
+    if (!confirm('هل أنت متأكد من مسح البوستر الحالي والعودة لبوستر TMDB؟')) return;
+
+    showLoading('جاري مسح البوستر...');
+    try {
+        const res = await fetch(`/api/media/${MEDIA.id}/set_poster`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source: 'tmdb' })
+        });
+        const data = await res.json();
+        hideLoading();
+
+        if (data.success) {
+            showToast('تم مسح البوستر المخصص', 'success', null, 1500);
+            setTimeout(() => window.location.reload(true), 800);
+        } else {
+            showToast(data.error || 'فشل المسح', 'error');
+        }
+    } catch (err) {
+        hideLoading();
+        showToast('فشل الاتصال', 'error');
+    }
+}
+
+</script>
+{% endblock %}

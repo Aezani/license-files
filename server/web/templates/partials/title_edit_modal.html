@@ -1,0 +1,121 @@
+{# ============================================================
+   ✏️ MizPlex — نافذة تعديل الاسم يدوياً
+   ============================================================
+   تُفتح بـ: openTitleEditModal(mediaId, currentTitle, originalTitle, userTitle)
+   ============================================================ #}
+
+<div id="title-edit-modal"
+     class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm"
+     onclick="closeTitleEditModalOnOverlay(event)">
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div id="title-edit-modal-content"
+             class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
+             onclick="event.stopPropagation()">
+
+            <!-- رأس النافذة -->
+            <div class="flex items-center justify-between p-5 border-b border-plex-border">
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                        <i data-lucide="pencil" class="w-5 h-5 text-plex-yellow"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">تعديل الاسم</h2>
+                        <p class="text-xs text-plex-muted">سيُحفظ كاسم مخصص — يتقدّم على اسم TMDB</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        onclick="closeTitleEditModal()"
+                        class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted hover:text-plex-text">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+            </div>
+
+            <!-- المعلومات الحالية -->
+            <div class="px-5 py-4 border-b border-plex-border bg-plex-bg/40 space-y-2">
+
+                <div class="flex items-start gap-2 text-xs">
+                    <i data-lucide="film" class="w-3.5 h-3.5 text-plex-muted flex-shrink-0 mt-0.5"></i>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-plex-muted mb-0.5">الاسم الحالي (TMDB):</div>
+                        <div id="title-edit-current" class="font-bold text-plex-text" dir="auto"></div>
+                    </div>
+                </div>
+
+                <div id="title-edit-original-wrapper" class="flex items-start gap-2 text-xs hidden">
+                    <i data-lucide="languages" class="w-3.5 h-3.5 text-plex-muted flex-shrink-0 mt-0.5"></i>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-plex-muted mb-0.5">الاسم الأصلي:</div>
+                        <div id="title-edit-original" class="text-plex-muted" dir="auto"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- حقل التعديل -->
+            <div class="p-5 space-y-3">
+
+                <label for="title-edit-input" class="block text-sm font-bold text-plex-text">
+                    الاسم الجديد
+                </label>
+
+                <div class="relative">
+                    <input type="text"
+                           id="title-edit-input"
+                           dir="auto"
+                           maxlength="200"
+                           placeholder="اكتب الاسم الجديد..."
+                           class="w-full bg-plex-hover border-2 border-plex-border rounded-lg px-4 py-3 text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none transition text-lg font-bold">
+
+                    <button type="button"
+                            onclick="clearTitleInput()"
+                            id="title-edit-clear"
+                            class="hidden absolute inset-y-0 left-0 pl-3 flex items-center text-plex-muted hover:text-plex-text transition">
+                        <i data-lucide="x-circle" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-plex-muted">
+                    <span>💡 يُستخدم هذا الاسم في كل مكان بدل اسم TMDB</span>
+                    <span id="title-edit-char-count" class="font-mono">0 / 200</span>
+                </div>
+
+                <div id="title-edit-reset-wrapper" class="hidden pt-2">
+                    <button type="button"
+                            onclick="resetToTmdbTitle()"
+                            class="text-xs text-plex-muted hover:text-plex-yellow transition flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        استعادة الاسم من TMDB (إزالة التخصيص)
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- الأزرار -->
+            <div class="p-5 border-t border-plex-border bg-plex-bg/40 flex items-center gap-3">
+
+                <button type="button"
+                        onclick="saveTitleEdit()"
+                        id="title-edit-save-btn"
+                        class="flex-1 bg-plex-yellow text-black font-bold py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-5 h-5"></i>
+                    <span>حفظ الاسم</span>
+                </button>
+
+                <button type="button"
+                        onclick="closeTitleEditModal()"
+                        class="px-6 py-3 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                    إلغاء
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

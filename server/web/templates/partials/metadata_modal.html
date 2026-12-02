@@ -1,0 +1,217 @@
+{# ============================================================
+   🔍 MizPlex — نافذة البحث اليدوي + حفظ الاسم + ✅ اعتماد الميتا
+   ============================================================
+   تُفتح بـ: openMetadataModal(mediaId, title, type, libraryId, tmdbId, status)
+
+   ✅ v2.0:
+   - 🆕 يدعم TMDB ID (رقم مباشر)
+   - 🆕 placeholder + hint محدَّث
+   ============================================================ #}
+
+<div id="metadata-modal"
+     class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm"
+     onclick="closeMetadataModalOnOverlay(event)">
+
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div id="metadata-modal-content"
+             class="bg-plex-card border border-plex-border rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+             onclick="event.stopPropagation()">
+
+            <!-- ============================================================ -->
+            <!-- رأس النافذة -->
+            <!-- ============================================================ -->
+            <div class="flex items-center justify-between p-5 border-b border-plex-border flex-shrink-0">
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-plex-yellow/10 flex items-center justify-center">
+                        <i data-lucide="search" class="w-5 h-5 text-plex-yellow"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold">تحديث بيانات الميتا</h2>
+                        <p class="text-xs text-plex-muted" id="metadata-modal-subtitle">
+                            ابحث عن الوسائط في TMDB
+                        </p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        onclick="closeMetadataModal()"
+                        class="p-2 rounded-lg hover:bg-plex-hover transition text-plex-muted hover:text-plex-text">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- ✅ زر اعتماد الميتا الحالية (يظهر فقط إذا الميتا معلّقة) -->
+            <!-- ============================================================ -->
+            <div id="metadata-approve-btn"
+                 class="hidden p-4 border-b border-plex-border bg-gradient-to-l from-green-900/20 via-green-900/10 to-transparent flex-shrink-0">
+
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-green-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 text-green-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-bold text-sm text-green-400 mb-1">
+                            فك التعليق — اعتماد الميتا الحالية
+                        </h3>
+                        <p class="text-xs text-plex-muted mb-3">
+                            لن تُجلب بيانات من TMDB — سيبقى العنوان والبوستر كما هي.
+                            ستختفي شارة "معلّق" من البطاقة.
+                        </p>
+                        <button type="button"
+                                onclick="approveCurrentMetadata()"
+                                class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold px-5 py-2 rounded-lg transition text-sm">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>فك التعليق الآن</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- حقل البحث -->
+            <!-- ============================================================ -->
+            <div class="p-5 border-b border-plex-border flex-shrink-0">
+
+                <label for="metadata-search-input" class="block text-sm font-bold mb-2 text-plex-text">
+                    ابحث بالاسم أو بـ TMDB ID
+                </label>
+
+                <div class="flex gap-2">
+                    <div class="flex-1 relative">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-plex-muted">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </div>
+                        <input type="text"
+                               id="metadata-search-input"
+                               dir="auto"
+                               placeholder="اسم الفيلم — أو TMDB ID (مثال: 295048)"
+                               class="w-full bg-plex-hover border border-plex-border rounded-lg px-4 py-3 pr-10 text-plex-text placeholder-plex-muted focus:border-plex-yellow focus:outline-none transition">
+
+                        <button type="button"
+                                onclick="clearSearchInput()"
+                                id="metadata-clear-btn"
+                                class="hidden absolute inset-y-0 left-0 pl-3 flex items-center text-plex-muted hover:text-plex-text transition">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            onclick="searchMetadata()"
+                            id="metadata-search-btn"
+                            class="bg-plex-yellow text-black font-bold px-6 py-3 rounded-lg hover:bg-plex-yellow-hover transition flex items-center gap-2 flex-shrink-0">
+                        <i data-lucide="search" class="w-4 h-4" id="metadata-search-icon"></i>
+                        <span id="metadata-search-text">بحث</span>
+                    </button>
+                </div>
+
+                <!-- 🆕 Hint محدَّث -->
+                <p class="text-xs text-plex-muted mt-2">
+                    💡 <strong>بالاسم:</strong> بحث عادي (قد يرجع عدة نتائج).
+                    <strong>بالرقم:</strong> جلب مباشر من TMDB ID (نتيجة واحدة دقيقة).
+                </p>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- محتوى النافذة -->
+            <!-- ============================================================ -->
+            <div class="flex-1 overflow-y-auto p-5">
+
+                <!-- حالة البداية -->
+                <div id="metadata-initial" class="py-12 text-center">
+                    <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-plex-hover flex items-center justify-center">
+                        <i data-lucide="search" class="w-10 h-10 text-plex-muted"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2">ابحث في TMDB</h3>
+                    <p class="text-sm text-plex-muted mb-6">
+                        اضغط "بحث" للعثور على الوسائط بالاسم أو TMDB ID
+                    </p>
+                    <button type="button"
+                            onclick="searchMetadata()"
+                            class="inline-flex items-center gap-2 bg-plex-yellow text-black font-bold px-6 py-2.5 rounded-lg hover:bg-plex-yellow-hover transition">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        بحث بالاسم الحالي
+                    </button>
+                </div>
+
+                <!-- حالة التحميل -->
+                <div id="metadata-loading" class="hidden py-12 text-center">
+                    <div class="spinner mx-auto mb-3"></div>
+                    <p class="text-sm text-plex-muted">جاري البحث في TMDB...</p>
+                </div>
+
+                <!-- حالة الخطأ -->
+                <div id="metadata-error" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-red-900/20 flex items-center justify-center">
+                        <i data-lucide="alert-triangle" class="w-8 h-8 text-red-400"></i>
+                    </div>
+                    <p id="metadata-error-text" class="text-sm text-red-400 mb-2"></p>
+                </div>
+
+                <!-- حالة الفراغ -->
+                <div id="metadata-empty" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-plex-hover flex items-center justify-center">
+                        <i data-lucide="search-x" class="w-8 h-8 text-plex-muted"></i>
+                    </div>
+                    <p class="text-sm text-plex-muted mb-2">لا توجد نتائج في TMDB</p>
+                    <p class="text-xs text-plex-muted mb-6">
+                        جرّب اسماً مختلفاً أو بالإنجليزية، أو TMDB ID، أو استخدم زر "فك التعليق" أعلاه
+                    </p>
+
+                    <button type="button"
+                            onclick="saveTitleOnly()"
+                            class="inline-flex items-center gap-2 bg-plex-yellow text-black font-bold px-6 py-2.5 rounded-lg hover:bg-plex-yellow-hover transition">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        حفظ الاسم فقط (بدون TMDB)
+                    </button>
+                    <p class="text-xs text-plex-muted mt-3">
+                        سيتم استخدام الاسم الذي كتبته بدون بيانات من TMDB
+                    </p>
+                </div>
+
+                <!-- نتائج البحث -->
+                <div id="metadata-results" class="hidden space-y-2">
+                    <!-- عبر JS -->
+                </div>
+
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- تذييل -->
+            <!-- ============================================================ -->
+            <div class="p-5 border-t border-plex-border bg-plex-bg/40 flex-shrink-0">
+
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-xs text-plex-muted">
+                        <span id="metadata-results-count">0</span> نتيجة
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                id="metadata-save-title-btn"
+                                onclick="saveTitleOnly()"
+                                class="hidden px-5 py-2.5 rounded-lg bg-green-900/30 border border-green-700/50 hover:bg-green-900/50 text-green-400 transition text-sm flex items-center gap-1.5">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>حفظ الاسم</span>
+                        </button>
+
+                        <button type="button"
+                                onclick="closeMetadataModal()"
+                                class="px-6 py-2.5 rounded-lg bg-plex-hover border border-plex-border hover:border-plex-yellow/50 transition text-sm">
+                            إغلاق
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
